@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage Requests | StockEasy</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main>
+    <h1>Manage Customer Requests</h1>
+    <a href="/products">Back to Inventory</a>
+
+    <% if (requests.length === 0) { %>
+      <p>No customer requests have been submitted.</p>
+    <% } else { %>
+      <table>
+        <thead>
+          <tr>
+            <th>Request</th>
+            <th>Customer</th>
+            <th>Status</th>
+            <th>Assigned To</th>
+            <th>Update Status</th>
+            <th>History</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% requests.forEach(request => { %>
+            <tr>
+              <td>#<%= request.id %></td>
+              <td><%= request.customer_name %></td>
+              <td><%= request.status.replace("_", " ") %></td>
+              <td>
+                <%= request.assigned_name || "Not assigned" %>
+                <% if (employees.length > 0) { %>
+                  <form action="/requests/<%= request.id %>/assign" method="POST">
+                    <select name="employee_id" required>
+                      <option value="">Select employee</option>
+                      <% employees.forEach(employee => { %>
+                        <option
+                          value="<%= employee.id %>"
+                          <%= Number(request.assigned_to) === Number(employee.id) ? "selected" : "" %>>
+                          <%= employee.full_name %>
+                        </option>
+                      <% }) %>
+                    </select>
+                    <button type="submit">Assign</button>
+                  </form>
+                <% } else { %>
+                  <p>No employees registered.</p>
+                <% } %>
+              </td>
+              <td>
+                <form action="/requests/<%= request.id %>/status" method="POST">
+                  <select name="status" required>
+                    <option value="submitted" <%= request.status === "submitted" ? "selected" : "" %>>Submitted</option>
+                    <option value="in_progress" <%= request.status === "in_progress" ? "selected" : "" %>>In Progress</option>
+                    <option value="completed" <%= request.status === "completed" ? "selected" : "" %>>Completed</option>
+                    <option value="cancelled" <%= request.status === "cancelled" ? "selected" : "" %>>Cancelled</option>
+                  </select>
+                  <button type="submit">Update</button>
+                </form>
+              </td>
+              <td><a href="/requests/<%= request.id %>/history">View History</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </main>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inventory | StockEasy</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <header>
+    <h1>StockEasy Inventory</h1>
+    <p>Welcome, <%= user.full_name %></p>
+    <p>Role: <%= user.role %></p>
+
+    <% if (["admin", "employee"].includes(user.role)) { %>
+      <a href="/products/new">Add Product</a>
+    <% } %>
+
+    <form action="/logout" method="POST">
+      <button type="submit">Log Out</button>
+    </form>
+  </header>
+
+  <main>
+    <h2>Products</h2>
+
+    <% if (products.length === 0) { %>
+      <p>No products have been added yet.</p>
+    <% } else { %>
+      <table>
+        <thead>
+          <tr>
+            <th>Product</th>
+            <th>SKU</th>
+            <th>Category</th>
+            <th>Quantity</th>
+            <th>Price</th>
+            <th>Stock status</th>
+            <% if (["admin", "employee"].includes(user.role)) { %>
+              <th>Actions</th>
+            <% } %>
+          </tr>
+        </thead>
+        <tbody>
+          <% products.forEach(product => { %>
+            <tr>
+              <td><%= product.name %></td>
+              <td><%= product.sku || "-" %></td>
+              <td><%= product.category_name || "Uncategorized" %></td>
+              <td><%= product.quantity %></td>
+              <td>$<%= Number(product.price).toFixed(2) %></td>
+              <td>
+                <%= product.quantity <= product.low_stock_threshold
+                  ? "Low stock" : "In stock" %>
+              </td>
+              <% if (["admin", "employee"].includes(user.role)) { %>
+                <td>
+                  <a href="/products/<%= product.id %>/edit">Edit</a>
+                  <form action="/products/<%= product.id %>/delete"
+                        method="POST">
+                    <button type="submit">Delete</button>
+                  </form>
+                </td>
+              <% } %>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </main>
+</body>
+</html>

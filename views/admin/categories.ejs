@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Categories | StockEasy</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main>
+    <h1>Inventory Categories</h1>
+    <p>Welcome, <%= user.full_name %></p>
+
+    <h2>Add Category</h2>
+    <form action="/admin/categories" method="POST">
+      <label>Category name</label>
+      <input name="name" maxlength="100" required>
+
+      <label>Description</label>
+      <textarea name="description"></textarea>
+
+      <button type="submit">Add Category</button>
+    </form>
+
+    <h2>Existing Categories</h2>
+
+    <% if (categories.length === 0) { %>
+      <p>No categories created yet.</p>
+    <% } %>
+
+    <% categories.forEach(category => { %>
+      <div>
+        <h3><%= category.name %></h3>
+        <p><%= category.description || "" %></p>
+        <form action="/admin/categories/<%= category.id %>/delete"
+              method="POST">
+          <button type="submit">Delete</button>
+        </form>
+      </div>
+    <% }) %>
+
+    <a href="/products">Back to Inventory</a>
+  </main>
+</body>
+</html>

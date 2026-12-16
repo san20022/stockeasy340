@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Request History | StockEasy</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main>
+    <h1>Request #<%= requestId %> History</h1>
+
+    <% if (history.length === 0) { %>
+      <p>No history is available.</p>
+    <% } else { %>
+      <table>
+        <thead>
+          <tr>
+            <th>Previous Status</th>
+            <th>New Status</th>
+            <th>Changed By</th>
+            <th>Date</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% history.forEach(entry => { %>
+            <tr>
+              <td><%= entry.old_status || "Created" %></td>
+              <td><%= entry.new_status.replace("_", " ") %></td>
+              <td><%= entry.changed_by_name || "System" %></td>
+              <td><%= new Date(entry.changed_at).toLocaleString() %></td>
+              <td><%= entry.notes || "" %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+
+    <a href="/requests">Back to My Requests</a>
+    <a href="/requests/manage">Manage Requests</a>
+  </main>
+</body>
+</html>

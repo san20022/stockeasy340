@@ -1,0 +1,242 @@
+import pool from "../config/database.js";
+
+export async function getAvailableProducts() {
+  const result = await pool.query(
+    "SELECT id, name, price, quantity FROM products WHERE quantity > 0 ORDER BY name"
+  );
+  return result.rows;
+}
+
+export async function createRequest(customerId, items, notes) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const requestResult = await client.query(
+      `INSERT INTO requests (customer_id, status, notes)
+       VALUES ($1, 'submitted', $2)
+       RETURNING *`,
+      [customerId, notes || null]
+    );
+
+    const request = requestResult.rows[0];
+
+    for (const item of items) {
+      const product = await client.query(
+        "SELECT id, price, quantity FROM products WHERE id = $1 FOR UPDATE",
+        [item.product_id]
+      );
+
+      if (!product.rows[0] || product.rows[0].quantity < item.quantity) {
+        throw new Error("Insufficient inventory for one or more products.");
+      }
+
+      await client.query(
+        `INSERT INTO request_items
+         (request_id, product_id, quantity, unit_price)
+         VALUES ($1, $2, $3, $4)`,
+        [request.id, item.product_id, item.quantity, product.rows[0].price]
+      );
+    }
+
+    await client.query(
+      `INSERT INTO request_history
+       (request_id, changed_by, old_status, new_status, notes)
+       VALUES ($1, $2, NULL, 'submitted', 'Request created')`,
+      [request.id, customerId]
+    );
+
+    await client.query("COMMIT");
+    return request;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function getCustomerRequests(customerId) {
+  const result = await pool.query(
+    `SELECT r.*, u.full_name AS assigned_name
+     FROM requests r
+     LEFT JOIN users u ON r.assigned_to = u.id
+     WHERE r.customer_id = $1
+     ORDER BY r.created_at DESC`,
+    [customerId]
+  );
+  return result.rows;
+}
+
+export async function getAllRequests() {
+  const result = await pool.query(
+    `SELECT r.*, u.full_name AS customer_name,
+            a.full_name AS assigned_name
+     FROM requests r
+     JOIN users u ON r.customer_id = u.id
+     LEFT JOIN users a ON r.assigned_to = a.id
+     ORDER BY r.created_at DESC`
+  );
+  return result.rows;
+}
+
+export async function updateRequestStatus(id, status, userId) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const current = await client.query(
+      "SELECT status FROM requests WHERE id = $1 FOR UPDATE",
+      [id]
+    );
+
+    if (!current.rows[0]) {
+      throw new Error("Request not found.");
+    }
+
+    const oldStatus = current.rows[0].status;
+
+    if (oldStatus === "completed" && status !== "completed") {
+      throw new Error("Completed requests cannot be reopened.");
+    }
+
+    if (oldStatus !== "completed" && status === "completed") {
+      const items = await client.query(
+        "SELECT product_id, quantity FROM request_items WHERE request_id = $1",
+        [id]
+      );
+
+      if (items.rows.length === 0) {
+        throw new Error("Cannot complete a request without items.");
+      }
+
+      for (const item of items.rows) {
+        const result = await client.query(
+          `UPDATE products
+           SET quantity = quantity - $1,
+               updated_at = CURRENT_TIMESTAMP
+           WHERE id = $2 AND quantity >= $1
+           RETURNING id`,
+          [item.quantity, item.product_id]
+        );
+
+        if (result.rowCount === 0) {
+          throw new Error(
+            "Insufficient inventory to complete this request."
+          );
+        }
+      }
+    }
+
+    const updated = await client.query(
+      `UPDATE requests
+       SET status = $1,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING *`,
+      [status, id]
+    );
+
+    await client.query(
+      `INSERT INTO request_history
+       (request_id, changed_by, old_status, new_status)
+       VALUES ($1, $2, $3, $4)`,
+      [id, userId, oldStatus, status]
+    );
+
+    await client.query("COMMIT");
+    return updated.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function assignRequest(id, employeeId, assignedBy) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const employee = await client.query(
+      "SELECT id FROM users WHERE id = $1 AND role = 'employee'",
+      [employeeId]
+    );
+
+    if (!employee.rows[0]) {
+      throw new Error("Selected employee does not exist.");
+    }
+
+    const request = await client.query(
+      "SELECT id, status FROM requests WHERE id = $1 FOR UPDATE",
+      [id]
+    );
+
+    if (!request.rows[0]) {
+      throw new Error("Request not found.");
+    }
+
+    if (request.rows[0].status === "completed") {
+      throw new Error("Completed requests cannot be reassigned.");
+    }
+
+    await client.query(
+      "UPDATE requests SET assigned_to = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2",
+      [employeeId, id]
+    );
+
+    await client.query(
+      `INSERT INTO request_history
+       (request_id, changed_by, old_status, new_status, notes)
+       VALUES ($1, $2, $3, $3, $4)`,
+      [
+        id,
+        assignedBy,
+        request.rows[0].status,
+        "Request assigned to employee #" + employeeId
+      ]
+    );
+
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function getRequestHistory(requestId) {
+  const result = await pool.query(
+    `SELECT h.*, u.full_name AS changed_by_name
+     FROM request_history h
+     LEFT JOIN users u ON h.changed_by = u.id
+     WHERE h.request_id = $1
+     ORDER BY h.changed_at ASC`,
+    [requestId]
+  );
+  return result.rows;
+}
+
+export async function getRequestById(requestId) {
+  const result = await pool.query(
+    "SELECT id, customer_id FROM requests WHERE id = $1",
+    [requestId]
+  );
+  return result.rows[0];
+}
+
+export async function getEmployees() {
+  const result = await pool.query(
+    `SELECT id, full_name, email
+     FROM users
+     WHERE role = 'employee'
+     ORDER BY full_name`
+  );
+
+  return result.rows;
+}

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New Request | StockEasy</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main class="auth-container">
+    <h1>Submit a Product Request</h1>
+
+    <% if (error) { %>
+      <p class="error"><%= error %></p>
+    <% } %>
+
+    <% if (products.length === 0) { %>
+      <p>No products are currently available.</p>
+    <% } else { %>
+      <form action="/requests" method="POST">
+        <label>Product</label>
+        <select name="product_id" required>
+          <option value="">Select a product</option>
+          <% products.forEach(product => { %>
+            <option value="<%= product.id %>">
+              <%= product.name %> — Available: <%= product.quantity %>
+            </option>
+          <% }) %>
+        </select>
+
+        <label>Quantity</label>
+        <input type="number" name="quantity" min="1" required>
+
+        <label>Notes</label>
+        <textarea name="notes" placeholder="Additional information"></textarea>
+
+        <button type="submit">Submit Request</button>
+      </form>
+    <% } %>
+
+    <p><a href="/requests">My Requests</a></p>
+    <p><a href="/products">Back to Inventory</a></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Requests | StockEasy</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main>
+    <h1>My Product Requests</h1>
+    <p>Welcome, <%= user.full_name %></p>
+
+    <a href="/requests/new">Create New Request</a>
+    <a href="/products">Inventory</a>
+
+    <% if (requests.length === 0) { %>
+      <p>You have not submitted any requests.</p>
+    <% } else { %>
+      <table>
+        <thead>
+          <tr>
+            <th>Request ID</th>
+            <th>Status</th>
+            <th>Submitted</th>
+            <th>Assigned Employee</th>
+            <th>History</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% requests.forEach(request => { %>
+            <tr>
+              <td>#<%= request.id %></td>
+              <td><%= request.status.replace("_", " ") %></td>
+              <td><%= new Date(request.created_at).toLocaleDateString() %></td>
+              <td><%= request.assigned_name || "Not assigned" %></td>
+              <td><a href="/requests/<%= request.id %>/history">View History</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+  </main>
+</body>
+</html>
