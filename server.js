@@ -16,7 +16,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const PgSession = connectPgSimple(session);
 
-// Render uses a reverse proxy.
+// Render reverse proxy configuration
 app.set("trust proxy", 1);
 
 // EJS configuration
@@ -27,7 +27,7 @@ app.set("views", "./views");
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-// TEMPORARY DIAGNOSTIC LOGGING
+// Request logging
 app.use((req, res, next) => {
   console.log("REQUEST RECEIVED:", req.method, req.url);
   next();
@@ -36,19 +36,19 @@ app.use((req, res, next) => {
 // Static files
 app.use(express.static("public"));
 
-// Validate session configuration
+// Validate session secret
 if (!process.env.SESSION_SECRET) {
   throw new Error("SESSION_SECRET is missing from environment variables.");
 }
 
-// Session configuration
+// PostgreSQL session configuration
 app.use(
   session({
     name: "stockeasy.sid",
     store: new PgSession({
       pool,
-      tableName: "user_sessions",
-      createTableIfMissing: true,
+      tableName: "session",
+      createTableIfMissing: false,
       errorLog: console.error
     }),
     secret: process.env.SESSION_SECRET,
@@ -71,6 +71,7 @@ app.use((req, res, next) => {
     authenticated: Boolean(req.session?.user),
     user: req.session?.user?.email || null
   });
+
   next();
 });
 
