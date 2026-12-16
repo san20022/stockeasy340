@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage Users | StockEasy</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <main>
+    <h1>Manage Users</h1>
+    <p>Welcome, <%= user.full_name %></p>
+
+    <h2>Registered Users</h2>
+
+    <% if (users.length === 0) { %>
+      <p>No users registered.</p>
+    <% } %>
+
+    <% users.forEach(account => { %>
+      <section>
+        <h3><%= account.full_name %></h3>
+        <p>Email: <%= account.email %></p>
+        <p>Current role: <strong><%= account.role %></strong></p>
+
+        <% if (Number(account.id) !== Number(user.id)) { %>
+          <form action="/admin/users/<%= account.id %>/role" method="POST">
+            <label for="role-<%= account.id %>">Change role</label>
+            <select id="role-<%= account.id %>" name="role">
+              <option value="customer" <%= account.role === "customer" ? "selected" : "" %>>Customer</option>
+              <option value="employee" <%= account.role === "employee" ? "selected" : "" %>>Employee</option>
+              <option value="admin" <%= account.role === "admin" ? "selected" : "" %>>Admin</option>
+            </select>
+            <button type="submit">Update Role</button>
+          </form>
+
+          <form action="/admin/users/<%= account.id %>/delete"
+                method="POST"
+                onsubmit="return confirm('Delete this user?');">
+            <button type="submit">Delete User</button>
+          </form>
+        <% } else { %>
+          <p>Your current administrator account.</p>
+        <% } %>
+      </section>
+    <% }) %>
+
+    <p><a href="/admin/categories">Manage Categories</a></p>
+    <p><a href="/products">Back to Inventory</a></p>
+  </main>
+</body>
+</html>
