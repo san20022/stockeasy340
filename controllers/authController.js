@@ -1,3 +1,4 @@
+
 import bcrypt from "bcryptjs";
 import { findUserByEmail, createUser } from "../models/userModel.js";
 
@@ -24,33 +25,12 @@ export async function register(req, res, next) {
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
+
     const user = await createUser(
       full_name.trim(),
       normalizedEmail,
       passwordHash
     );
-
-    req.session.user = user;
-    res.redirect("/products");
-  } catch (error) {
-    next(error);
-  }
-}
-
-export function showLogin(req, res) {
-  res.render("auth/login", { error: null });
-}
-
-export async function login(req, res, next) {
-  try {
-    const { email, password } = req.body;
-    const user = await findUserByEmail(email?.trim().toLowerCase());
-
-    if (!user || !(await bcrypt.compare(password || "", user.password_hash))) {
-      return res.status(401).render("auth/login", {
-        error: "Invalid email or password."
-      });
-    }
 
     req.session.regenerate((error) => {
       if (error) return next(error);
@@ -62,9 +42,61 @@ export async function login(req, res, next) {
         role: user.role
       };
 
-      res.redirect("/products");
+      req.session.save((saveError) => {
+        if (saveError) return next(saveError);
+        res.redirect("/products");
+      });
     });
   } catch (error) {
+    console.error("REGISTER ERROR:", error);
+    next(error);
+  }
+}
+
+export function showLogin(req, res) {
+  res.render("auth/login", { error: null });
+}
+
+export async function login(req, res, next) {
+  try {
+    const email = req.body.email?.trim().toLowerCase();
+    const password = req.body.password || "";
+
+    const user = await findUserByEmail(email);
+
+    if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+      console.log("LOGIN FAILED: Invalid credentials");
+
+      return res.status(401).render("auth/login", {
+        error: "Invalid email or password."
+      });
+    }
+
+    req.session.regenerate((error) => {
+      if (error) {
+        console.error("SESSION REGENERATE ERROR:", error);
+        return next(error);
+      }
+
+      req.session.user = {
+        id: user.id,
+        full_name: user.full_name,
+        email: user.email,
+        role: user.role
+      };
+
+      req.session.save((saveError) => {
+        if (saveError) {
+          console.error("SESSION SAVE ERROR:", saveError);
+          return next(saveError);
+        }
+
+        console.log("LOGIN SUCCESS: Session saved for", user.email);
+        return res.redirect("/products");
+      });
+    });
+  } catch (error) {
+    console.error("LOGIN ERROR:", error);
     next(error);
   }
 }
@@ -72,6 +104,7 @@ export async function login(req, res, next) {
 export function logout(req, res, next) {
   req.session.destroy((error) => {
     if (error) return next(error);
+
     res.clearCookie("connect.sid");
     res.redirect("/login");
   });
