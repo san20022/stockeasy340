@@ -1,27 +1,48 @@
+
 # StockEasy340 – Inventory Management System
 
-## Project Description
+## Project Overview
 
-StockEasy340 is a web-based inventory and product request management system designed to help small businesses manage inventory, organize products, and process customer requests.
+StockEasy340 is a web-based inventory and product request management application designed to help small businesses organize inventory, manage products, and process customer requests.
 
-The application provides role-based access for administrators, employees, and customers. It uses a PostgreSQL database and server-side rendering with EJS templates.
+The application provides a centralized platform where administrators, employees, and customers can access features according to their assigned roles.
 
-## Technologies Used
+The system uses Node.js, Express, PostgreSQL, and EJS, following the Model-View-Controller (MVC) architectural pattern.
+
+## Live Application
+
+- **Live Application:** https://stockeasy340.onrender.com
+- **GitHub Repository:** https://github.com/san20022/stockeasy340
+
+## Technologies
 
 - Node.js
 - Express.js
 - PostgreSQL
 - EJS
-- JavaScript (ES Modules)
-- HTML and CSS
+- JavaScript ES Modules
+- HTML5
+- CSS3
 - express-session
+- connect-pg-simple
 - bcryptjs
 - Render
 
-## User Roles and Capabilities
+## Features
+
+### Authentication and Security
+
+- User registration and login.
+- Secure password hashing with bcrypt.
+- PostgreSQL-backed session storage.
+- Role-based access control.
+- Protected application routes.
+- Environment-based configuration.
 
 ### Administrator
-- Manage users and user roles.
+
+- View and manage registered users.
+- Change user roles.
 - Create and delete product categories.
 - Create, edit, and delete products.
 - View and manage customer requests.
@@ -30,127 +51,204 @@ The application provides role-based access for administrators, employees, and cu
 - Review request history.
 
 ### Employee
-- View assigned and available requests.
+
+- Access inventory information.
+- View and manage customer requests.
 - Update request statuses.
 - Review request history.
-- Access inventory information.
 
 ### Customer
+
 - Register and log in.
-- Browse available inventory.
+- Browse available products.
 - Submit product requests.
 - View personal requests.
-- View request history.
-- Edit or delete requests while their status is submitted.
+- Track request status.
+- Review request history.
 
 ## Database Design
 
-The application uses PostgreSQL with the following relational tables:
+StockEasy uses PostgreSQL as its relational database.
 
-- users
-- categories
-- products
-- requests
-- request_items
-- request_history
+The database includes six primary tables:
 
-Relationships include:
-- Products can belong to categories.
-- Products can reference the user who created them.
-- Requests belong to customers.
-- Requests can be assigned to employees.
-- Request items connect requests with products.
-- Request history records status changes and actions.
+| Table | Purpose |
+|---|---|
+| users | Stores user accounts and roles. |
+| categories | Stores inventory categories. |
+| products | Stores product and inventory information. |
+| requests | Stores customer requests and their statuses. |
+| request_items | Connects requests with requested products. |
+| request_history | Records request status changes. |
 
-### Entity Relationship Diagram (ERD)
+### Entity Relationships
 
-Add the ERD exported from pgAdmin to the `docs` folder using the filename `erd.png`.
+- A category can contain multiple products.
+- A user can create multiple products.
+- A customer can submit multiple requests.
+- An employee can be assigned multiple requests.
+- A request can contain multiple request items.
+- Each request item references a product.
+- A request can have multiple history records.
 
-Once added, it will appear here:
+### Entity Relationship Diagram
 
-![StockEasy Database ERD](docs/erd.png)
+The database structure and relationships are defined in:
+
+`database/schema.sql`
+
+This SQL schema documents the tables, foreign keys, constraints, and indexes.
 
 ## Application Architecture
 
-The application follows the Model-View-Controller (MVC) pattern.
+The application follows the Model-View-Controller (MVC) architecture.
 
-- Models handle database queries and data operations.
-- Views use EJS templates to render HTML pages.
-- Controllers process requests and coordinate application logic.
-- Routes define application endpoints.
-- Middleware handles authentication and role authorization.
+- **Models:** Handle PostgreSQL queries and database operations.
+- **Views:** Render application pages using EJS.
+- **Controllers:** Process requests and coordinate application logic.
+- **Routes:** Define application endpoints.
+- **Middleware:** Protect routes and enforce role permissions.
 
-## Security
+## Project Structure
 
-- Passwords are hashed using bcryptjs.
-- User sessions are managed with express-session.
-- Role-based authorization protects restricted routes.
-- SQL queries use parameterized statements.
-- EJS escaped output is used when displaying user-provided values.
-- Environment variables are used for database and session configuration.
+```text
+stockeasy340/
+├── config/
+│   └── database.js
+├── controllers/
+│   ├── adminController.js
+│   ├── authController.js
+│   ├── categoryController.js
+│   ├── dashboardController.js
+│   ├── productController.js
+│   └── requestController.js
+├── database/
+│   └── schema.sql
+├── middleware/
+│   ├── auth.js
+│   └── errorHandler.js
+├── models/
+│   ├── categoryModel.js
+│   ├── productModel.js
+│   ├── requestModel.js
+│   └── userModel.js
+├── public/
+│   └── css/
+│       └── styles.css
+├── routes/
+│   ├── adminRoutes.js
+│   ├── authRoutes.js
+│   ├── dashboardRoutes.js
+│   ├── productRoutes.js
+│   └── requestRoutes.js
+├── views/
+│   ├── admin/
+│   ├── auth/
+│   ├── products/
+│   ├── requests/
+│   └── dashboard.ejs
+├── scripts/
+├── .env
+├── .gitignore
+├── package.json
+├── package-lock.json
+├── README.md
+└── server.js
+```
 
 ## Installation and Setup
 
-1. Clone the repository:
+### Requirements
 
-   `git clone https://github.com/san20022/stockeasy340.git`
+- Node.js
+- npm
+- PostgreSQL database
+- Git
 
-2. Navigate to the project directory:
+### 1. Clone the repository
 
-   `cd stockeasy340`
+```bash
+git clone https://github.com/san20022/stockeasy340.git
+```
 
-3. Install dependencies:
+### 2. Enter the project directory
 
-   `npm install`
+```bash
+cd stockeasy340
+```
 
-4. Create a `.env` file in the project root with the required configuration:
+### 3. Install dependencies
 
-   - `DATABASE_URL`
-   - `SESSION_SECRET`
-   - `DB_SSL`
+```bash
+npm install
+```
 
-5. Initialize the database:
+### 4. Configure environment variables
 
-   `npm run db:init`
+Create a `.env` file in the project root.
 
-6. Start the development server:
+Configure the following variables using your own database credentials:
 
-   `npm run dev`
+```env
+PORT=3000
+NODE_ENV=development
+DATABASE_URL=your_postgresql_connection_string
+SESSION_SECRET=your_secure_session_secret
+DB_SSL=false
+```
 
-7. Open:
-
-   `http://localhost:3000`
+Use the appropriate SSL configuration for your PostgreSQL provider.
 
 Never commit your `.env` file or expose database credentials.
 
-## Test Accounts
+### 5. Initialize the database
 
-Use the following account information for project evaluation. Replace the email placeholders with the actual test account emails.
+```bash
+npm run db:init
+```
 
-| Role | Email |
+### 6. Start the development server
+
+```bash
+npm run dev
+```
+
+### 7. Open the application
+
+Visit:
+
+http://localhost:3000
+
+## Available Scripts
+
+| Command | Description |
 |---|---|
-| Administrator | ADD_ADMIN_EMAIL |
-| Employee | ADD_EMPLOYEE_EMAIL |
-| Customer | ADD_CUSTOMER_EMAIL |
-
-The test password configured for all evaluation accounts is `P@$$w0rd!`.
+| `npm install` | Installs project dependencies. |
+| `npm run dev` | Starts the development server with Nodemon. |
+| `npm start` | Starts the production server. |
+| `npm run db:init` | Initializes the database schema. |
 
 ## Deployment
 
-The application is configured for deployment on Render.
+The application is deployed using Render.
 
-Production configuration requires:
+Production deployment requires:
+
+- A Render web service.
 - A PostgreSQL database.
-- The `DATABASE_URL` environment variable.
-- The `SESSION_SECRET` environment variable.
+- A valid `DATABASE_URL`.
+- A secure `SESSION_SECRET`.
 - The appropriate database SSL configuration.
+- `NODE_ENV=production`.
 
-## Known Limitations
+## Security Considerations
 
-- Customers can edit request notes only while a request is in the submitted status.
-- Requests that are in progress or completed cannot be edited or deleted by customers.
-- The customer request editing functionality does not currently support changing requested products or quantities.
-- The ERD image and actual test account emails must be added before final submission.
+- Passwords are hashed using bcrypt.
+- Sessions are stored in PostgreSQL.
+- Restricted routes use authentication and role middleware.
+- Database operations use parameterized SQL queries.
+- EJS escapes displayed user-provided values.
+- Environment variables protect sensitive configuration.
 
 ## Repository
 
