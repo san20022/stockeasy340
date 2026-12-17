@@ -1,52 +1,244 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Manage Users | StockEasy</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Management | StockEasy</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
-  <main>
-    <h1>Manage Users</h1>
-    <p>Welcome, <%= user.full_name %></p>
 
-    <h2>Registered Users</h2>
+<body class="dashboard-page">
 
-    <% if (users.length === 0) { %>
-      <p>No users registered.</p>
-    <% } %>
+  <header class="topbar">
+    <a href="/dashboard" class="brand">StockEasy</a>
 
-    <% users.forEach(account => { %>
-      <section>
-        <h3><%= account.full_name %></h3>
-        <p>Email: <%= account.email %></p>
-        <p>Current role: <strong><%= account.role %></strong></p>
+    <nav class="main-nav">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/products">Inventory</a>
+      <a href="/requests/manage">Manage Requests</a>
+      <a href="/admin/categories">Categories</a>
+      <a href="/admin/users" class="active">Users</a>
+    </nav>
 
-        <% if (Number(account.id) !== Number(user.id)) { %>
-          <form action="/admin/users/<%= account.id %>/role" method="POST">
-            <label for="role-<%= account.id %>">Change role</label>
-            <select id="role-<%= account.id %>" name="role">
-              <option value="customer" <%= account.role === "customer" ? "selected" : "" %>>Customer</option>
-              <option value="employee" <%= account.role === "employee" ? "selected" : "" %>>Employee</option>
-              <option value="admin" <%= account.role === "admin" ? "selected" : "" %>>Admin</option>
-            </select>
-            <button type="submit">Update Role</button>
-          </form>
+    <div class="user-menu">
+      <span>
+        <%= user.full_name %>
+      </span>
+      <span class="role-label">
+        <%= user.role %>
+      </span>
 
-          <form action="/admin/users/<%= account.id %>/delete"
-                method="POST"
-                onsubmit="return confirm('Delete this user?');">
-            <button type="submit">Delete User</button>
-          </form>
+      <form action="/logout" method="POST">
+        <button type="submit" class="button-secondary">Logout</button>
+      </form>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+
+    <section class="page-heading">
+      <div>
+        <p class="eyebrow">STOCKEASY MANAGEMENT</p>
+        <h1>User Management</h1>
+        <p class="page-description">
+          Manage registered accounts, access levels and user permissions.
+        </p>
+      </div>
+    </section>
+
+    <section class="user-summary-grid">
+
+      <article class="user-summary-card">
+        <span>Total Users</span>
+        <strong>
+          <%= users.length %>
+        </strong>
+        <small>Registered accounts</small>
+      </article>
+
+      <article class="user-summary-card">
+        <span>Administrators</span>
+        <strong>
+          <%= users.filter(account=> account.role === "admin").length %>
+        </strong>
+        <small>System administrators</small>
+      </article>
+
+      <article class="user-summary-card">
+        <span>Employees</span>
+        <strong>
+          <%= users.filter(account=> account.role === "employee").length %>
+        </strong>
+        <small>Inventory staff</small>
+      </article>
+
+      <article class="user-summary-card">
+        <span>Customers</span>
+        <strong>
+          <%= users.filter(account=> account.role === "customer").length %>
+        </strong>
+        <small>Customer accounts</small>
+      </article>
+
+    </section>
+
+    <section class="admin-panel users-panel">
+
+      <div class="panel-heading">
+        <div>
+          <h2>Registered Users</h2>
+          <p>Review accounts and update their assigned roles.</p>
+        </div>
+
+        <span class="count-label">
+          <%= users.length %>
+            <%= users.length===1 ? "user" : "users" %>
+        </span>
+      </div>
+
+      <% if (users.length===0) { %>
+
+        <div class="empty-state">
+          <h3>No users registered</h3>
+          <p>Registered accounts will appear here.</p>
+        </div>
+
         <% } else { %>
-          <p>Your current administrator account.</p>
-        <% } %>
-      </section>
-    <% }) %>
 
-    <p><a href="/admin/categories">Manage Categories</a></p>
-    <p><a href="/products">Back to Inventory</a></p>
+          <div class="table-wrapper">
+            <table class="admin-table">
+
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Email Address</th>
+                  <th>Current Role</th>
+                  <th>Registered</th>
+                  <th>Account Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+
+                <% users.forEach(account=> { %>
+
+                  <tr>
+
+                    <td>
+                      <div class="user-identity">
+                        <div class="user-avatar">
+                          <%= account.full_name.charAt(0).toUpperCase() %>
+                        </div>
+
+                        <div>
+                          <strong>
+                            <%= account.full_name %>
+                          </strong>
+
+                          <% if (Number(account.id)===Number(user.id)) { %>
+                            <small class="you-label">Your account</small>
+                            <% } %>
+                        </div>
+                      </div>
+                    </td>
+
+                    <td>
+                      <span class="user-email">
+                        <%= account.email %>
+                      </span>
+                    </td>
+
+                    <td>
+                      <span class="user-role-badge <%= account.role %>">
+                        <%= account.role %>
+                      </span>
+                    </td>
+
+                    <td>
+                      <%= account.created_at ? new Date(account.created_at).toLocaleDateString() : "N/A" %>
+                    </td>
+
+                    <td>
+
+                      <% if (Number(account.id) !==Number(user.id)) { %>
+
+                        <div class="user-actions">
+
+                          <form action="/admin/users/<%= account.id %>/role" method="POST" class="role-update-form">
+
+                            <label class="visually-hidden" for="role-<%= account.id %>">
+                              Change role for <%= account.full_name %>
+                            </label>
+
+                            <select id="role-<%= account.id %>" name="role" aria-label="Select user role">
+
+                              <option value="customer" <%=account.role==="customer" ? "selected" : "" %>>
+                                Customer
+                              </option>
+
+                              <option value="employee" <%=account.role==="employee" ? "selected" : "" %>>
+                                Employee
+                              </option>
+
+                              <option value="admin" <%=account.role==="admin" ? "selected" : "" %>>
+                                Admin
+                              </option>
+
+                            </select>
+
+                            <button type="submit" class="small-primary-button">
+                              Update
+                            </button>
+
+                          </form>
+
+                          <form action="/admin/users/<%= account.id %>/delete" method="POST"
+                            onsubmit="return confirm('Are you sure you want to delete this user? This action cannot be undone.');">
+
+                            <button type="submit" class="small-danger-button">
+                              Delete
+                            </button>
+
+                          </form>
+
+                        </div>
+
+                        <% } else { %>
+
+                          <span class="current-account-label">
+                            Current account
+                          </span>
+
+                          <% } %>
+
+                    </td>
+
+                  </tr>
+
+                  <% }) %>
+
+              </tbody>
+
+            </table>
+          </div>
+
+          <% } %>
+
+    </section>
+
+    <div class="page-footer">
+      <a href="/admin/categories" class="button-secondary-light">
+        Manage Categories
+      </a>
+
+      <a href="/products" class="button-secondary-light">
+        Back to Inventory
+      </a>
+    </div>
+
   </main>
+
 </body>
+
 </html>
