@@ -1,3 +1,4 @@
+
 import {
   getAllProducts,
   getProductById,
@@ -24,9 +25,23 @@ function validProduct(data) {
 export async function showProducts(req, res, next) {
   try {
     const products = await getAllProducts();
+
+    const stats = {
+      total: products.length,
+      lowStock: products.filter(
+        product =>
+          Number(product.quantity) > 0 &&
+          Number(product.quantity) <= Number(product.low_stock_threshold)
+      ).length,
+      outOfStock: products.filter(
+        product => Number(product.quantity) === 0
+      ).length
+    };
+
     res.render("products/index", {
       user: req.session.user,
-      products
+      products,
+      stats
     });
   } catch (error) {
     next(error);
@@ -36,7 +51,9 @@ export async function showProducts(req, res, next) {
 export async function showNewProduct(req, res, next) {
   try {
     const categories = await getAllCategories();
+
     res.render("products/form", {
+      user: req.session.user,
       product: null,
       categories,
       error: null
@@ -50,7 +67,9 @@ export async function addProduct(req, res, next) {
   try {
     if (!validProduct(req.body)) {
       const categories = await getAllCategories();
+
       return res.status(400).render("products/form", {
+        user: req.session.user,
         product: req.body,
         categories,
         error: "Enter valid product information."
@@ -58,16 +77,20 @@ export async function addProduct(req, res, next) {
     }
 
     await createProduct(req.body, req.session.user.id);
+
     res.redirect("/products");
   } catch (error) {
     if (error.code === "23505") {
       const categories = await getAllCategories();
+
       return res.status(409).render("products/form", {
+        user: req.session.user,
         product: req.body,
         categories,
         error: "That SKU is already in use."
       });
     }
+
     next(error);
   }
 }
@@ -75,10 +98,15 @@ export async function addProduct(req, res, next) {
 export async function showEditProduct(req, res, next) {
   try {
     const product = await getProductById(req.params.id);
-    if (!product) return res.status(404).send("Product not found.");
+
+    if (!product) {
+      return res.status(404).send("Product not found.");
+    }
 
     const categories = await getAllCategories();
+
     res.render("products/form", {
+      user: req.session.user,
       product,
       categories,
       error: null
@@ -92,7 +120,9 @@ export async function editProduct(req, res, next) {
   try {
     if (!validProduct(req.body)) {
       const categories = await getAllCategories();
+
       return res.status(400).render("products/form", {
+        user: req.session.user,
         product: { ...req.body, id: req.params.id },
         categories,
         error: "Enter valid product information."
@@ -100,18 +130,24 @@ export async function editProduct(req, res, next) {
     }
 
     const product = await updateProduct(req.params.id, req.body);
-    if (!product) return res.status(404).send("Product not found.");
+
+    if (!product) {
+      return res.status(404).send("Product not found.");
+    }
 
     res.redirect("/products");
   } catch (error) {
     if (error.code === "23505") {
       const categories = await getAllCategories();
+
       return res.status(409).render("products/form", {
+        user: req.session.user,
         product: { ...req.body, id: req.params.id },
         categories,
         error: "That SKU is already in use."
       });
     }
+
     next(error);
   }
 }
@@ -119,7 +155,11 @@ export async function editProduct(req, res, next) {
 export async function removeProduct(req, res, next) {
   try {
     const product = await deleteProduct(req.params.id);
-    if (!product) return res.status(404).send("Product not found.");
+
+    if (!product) {
+      return res.status(404).send("Product not found.");
+    }
+
     res.redirect("/products");
   } catch (error) {
     next(error);

@@ -1,72 +1,232 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Inventory | StockEasy</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
-  <header>
-    <h1>StockEasy Inventory</h1>
-    <p>Welcome, <%= user.full_name %></p>
-    <p>Role: <%= user.role %></p>
 
-    <% if (["admin", "employee"].includes(user.role)) { %>
-      <a href="/products/new">Add Product</a>
-    <% } %>
+<body class="dashboard-page">
 
-    <form action="/logout" method="POST">
-      <button type="submit">Log Out</button>
-    </form>
+  <!-- Navigation -->
+  <header class="topbar">
+    <a href="/dashboard" class="brand">StockEasy</a>
+
+    <nav class="main-nav">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/products" class="active">Inventory</a>
+
+      <% if (user.role==="customer" ) { %>
+        <a href="/requests">My Requests</a>
+        <a href="/requests/new">New Request</a>
+        <% } %>
+
+          <% if (user.role==="admin" || user.role==="employee" ) { %>
+            <a href="/requests/manage">Manage Requests</a>
+            <% } %>
+
+              <% if (user.role==="admin" ) { %>
+                <a href="/admin/categories">Categories</a>
+                <a href="/admin/users">Users</a>
+                <% } %>
+    </nav>
+
+    <div class="user-menu">
+      <span>
+        <%= user.full_name %>
+      </span>
+      <span class="role-label">
+        <%= user.role %>
+      </span>
+
+      <form action="/logout" method="POST">
+        <button type="submit" class="button-secondary">
+          Logout
+        </button>
+      </form>
+    </div>
   </header>
 
-  <main>
-    <h2>Products</h2>
+  <main class="dashboard-container">
 
-    <% if (products.length === 0) { %>
-      <p>No products have been added yet.</p>
-    <% } else { %>
-      <table>
-        <thead>
-          <tr>
-            <th>Product</th>
-            <th>SKU</th>
-            <th>Category</th>
-            <th>Quantity</th>
-            <th>Price</th>
-            <th>Stock status</th>
-            <% if (["admin", "employee"].includes(user.role)) { %>
-              <th>Actions</th>
+    <!-- Page heading -->
+    <section class="inventory-heading">
+      <div>
+        <p class="eyebrow">STOCKEASY MANAGEMENT</p>
+        <h1>Inventory Management</h1>
+        <p class="page-description">
+          Monitor products, quantities and stock availability.
+        </p>
+      </div>
+
+      <% if (["admin", "employee" ].includes(user.role)) { %>
+        <a href="/products/new" class="primary-action">
+          + Add Product
+        </a>
+        <% } %>
+    </section>
+
+    <!-- Inventory statistics -->
+    <section class="stats-grid inventory-stats">
+
+      <article class="stat-card">
+        <span class="stat-label">Total Products</span>
+        <strong>
+          <%= stats.total %>
+        </strong>
+        <span class="stat-description">Products in inventory</span>
+      </article>
+
+      <article class="stat-card warning-card">
+        <span class="stat-label">Low Stock</span>
+        <strong>
+          <%= stats.lowStock %>
+        </strong>
+        <span class="stat-description">Products below stock level</span>
+      </article>
+
+      <article class="stat-card danger-card">
+        <span class="stat-label">Out of Stock</span>
+        <strong>
+          <%= stats.outOfStock %>
+        </strong>
+        <span class="stat-description">Products with zero quantity</span>
+      </article>
+
+    </section>
+
+    <!-- Product table -->
+    <section class="inventory-panel">
+
+      <div class="inventory-panel-heading">
+        <div>
+          <h2>All Products</h2>
+          <p>View and manage your inventory.</p>
+        </div>
+
+        <span class="product-count">
+          <%= products.length %> products
+        </span>
+      </div>
+
+      <% if (products.length===0) { %>
+
+        <div class="empty-state">
+          <h3>No products yet</h3>
+          <p>Your inventory is currently empty.</p>
+
+          <% if (["admin", "employee" ].includes(user.role)) { %>
+            <a href="/products/new" class="primary-action">
+              Add Your First Product
+            </a>
             <% } %>
-          </tr>
-        </thead>
-        <tbody>
-          <% products.forEach(product => { %>
-            <tr>
-              <td><%= product.name %></td>
-              <td><%= product.sku || "-" %></td>
-              <td><%= product.category_name || "Uncategorized" %></td>
-              <td><%= product.quantity %></td>
-              <td>$<%= Number(product.price).toFixed(2) %></td>
-              <td>
-                <%= product.quantity <= product.low_stock_threshold
-                  ? "Low stock" : "In stock" %>
-              </td>
-              <% if (["admin", "employee"].includes(user.role)) { %>
-                <td>
-                  <a href="/products/<%= product.id %>/edit">Edit</a>
-                  <form action="/products/<%= product.id %>/delete"
-                        method="POST">
-                    <button type="submit">Delete</button>
-                  </form>
-                </td>
-              <% } %>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    <% } %>
+        </div>
+
+        <% } else { %>
+
+          <div class="table-container">
+            <table class="inventory-table">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>SKU</th>
+                  <th>Category</th>
+                  <th>Quantity</th>
+                  <th>Price</th>
+                  <th>Stock Status</th>
+
+                  <% if (["admin", "employee" ].includes(user.role)) { %>
+                    <th>Actions</th>
+                    <% } %>
+                </tr>
+              </thead>
+
+              <tbody>
+                <% products.forEach(product=> { %>
+
+                  <tr>
+                    <td>
+                      <strong class="product-name">
+                        <%= product.name %>
+                      </strong>
+                      <% if (product.description) { %>
+                        <span class="product-description">
+                          <%= product.description %>
+                        </span>
+                        <% } %>
+                    </td>
+
+                    <td>
+                      <span class="sku-label">
+                        <%= product.sku || "-" %>
+                      </span>
+                    </td>
+
+                    <td>
+                      <%= product.category_name || "Uncategorized" %>
+                    </td>
+
+                    <td>
+                      <strong>
+                        <%= product.quantity %>
+                      </strong>
+                    </td>
+
+                    <td>
+                      $<%= Number(product.price).toFixed(2) %>
+                    </td>
+
+                    <td>
+                      <% if (Number(product.quantity)===0) { %>
+                        <span class="stock-badge stock-out">
+                          Out of Stock
+                        </span>
+                        <% } else if ( Number(product.quantity) <=Number(product.low_stock_threshold) ) { %>
+                          <span class="stock-badge stock-low">
+                            Low Stock
+                          </span>
+                          <% } else { %>
+                            <span class="stock-badge stock-good">
+                              In Stock
+                            </span>
+                            <% } %>
+                    </td>
+
+                    <% if (["admin", "employee" ].includes(user.role)) { %>
+                      <td>
+                        <div class="table-actions">
+
+                          <a href="/products/<%= product.id %>/edit" class="edit-action">
+                            Edit
+                          </a>
+
+                          <form action="/products/<%= product.id %>/delete" method="POST"
+                            onsubmit="return confirm('Are you sure you want to delete this product?');">
+
+                            <button type="submit" class="delete-action">
+                              Delete
+                            </button>
+                          </form>
+
+                        </div>
+                      </td>
+                      <% } %>
+
+                  </tr>
+
+                  <% }) %>
+              </tbody>
+            </table>
+          </div>
+
+          <% } %>
+
+    </section>
+
   </main>
+
 </body>
+
 </html>

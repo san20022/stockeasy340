@@ -1,60 +1,178 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><%= product ? "Edit" : "Add" %> Product | StockEasy</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>
+    <%= product ? "Edit Product" : "Add Product" %> | StockEasy
+  </title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
-  <main class="auth-container">
-    <h1><%= product ? "Edit Product" : "Add Product" %></h1>
 
-    <% if (error) { %>
-      <p class="error"><%= error %></p>
-    <% } %>
+<body class="dashboard-page">
 
-    <form
-      action="<%= product ? `/products/${product.id}/edit` : '/products' %>"
-      method="POST">
+  <!-- Navigation -->
+  <header class="topbar">
+    <a href="/dashboard" class="brand">StockEasy</a>
 
-      <label>Product name</label>
-      <input name="name" maxlength="150" required
-        value="<%= product?.name || '' %>">
+    <nav class="main-nav">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/products" class="active">Inventory</a>
 
-      <label>Description</label>
-      <textarea name="description"><%= product?.description || '' %></textarea>
+      <% if (user.role==="customer" ) { %>
+        <a href="/requests">My Requests</a>
+        <a href="/requests/new">New Request</a>
+        <% } %>
 
-      <label>SKU</label>
-      <input name="sku" maxlength="50"
-        value="<%= product?.sku || '' %>">
+          <% if (user.role==="admin" || user.role==="employee" ) { %>
+            <a href="/requests/manage">Manage Requests</a>
+            <% } %>
 
-      <label>Category</label>
-      <select name="category_id">
-        <option value="">Select a category</option>
-        <% categories.forEach(category => { %>
-          <option value="<%= category.id %>"
-            <%= String(product?.category_id || '') === String(category.id) ? 'selected' : '' %>>
-            <%= category.name %>
-          </option>
-        <% }) %>
-      </select>
+              <% if (user.role==="admin" ) { %>
+                <a href="/admin/categories">Categories</a>
+                <a href="/admin/users">Users</a>
+                <% } %>
+    </nav>
 
-      <label>Quantity</label>
-      <input type="number" name="quantity" min="0" required
-        value="<%= product?.quantity ?? 0 %>">
+    <div class="user-menu">
+      <span>
+        <%= user.full_name %>
+      </span>
+      <span class="role-label">
+        <%= user.role %>
+      </span>
 
-      <label>Price</label>
-      <input type="number" name="price" min="0" step="0.01" required
-        value="<%= product?.price ?? 0 %>">
+      <form action="/logout" method="POST">
+        <button type="submit" class="button-secondary">
+          Logout
+        </button>
+      </form>
+    </div>
+  </header>
 
-      <label>Low stock threshold</label>
-      <input type="number" name="low_stock_threshold" min="0" required
-        value="<%= product?.low_stock_threshold ?? 5 %>">
+  <main class="dashboard-container">
 
-      <button type="submit">Save Product</button>
-      <a href="/products">Cancel</a>
-    </form>
+    <!-- Page heading -->
+    <section class="form-page-heading">
+      <div>
+        <p class="eyebrow">STOCKEASY MANAGEMENT</p>
+
+        <h1>
+          <%= product ? "Edit Product" : "Add New Product" %>
+        </h1>
+
+        <p class="page-description">
+          <%= product ? "Update product information and inventory details."
+            : "Enter the information below to add a product to your inventory." %>
+        </p>
+      </div>
+    </section>
+
+    <!-- Product form -->
+    <section class="product-form-panel">
+
+      <div class="form-panel-heading">
+        <div>
+          <h2>Product Information</h2>
+          <p>Complete all required fields.</p>
+        </div>
+
+        <span class="form-required-note">* Required fields</span>
+      </div>
+
+      <% if (error) { %>
+        <div class="form-error" role="alert">
+          <strong>Unable to save product</strong>
+          <p>
+            <%= error %>
+          </p>
+        </div>
+        <% } %>
+
+          <form action="<%= product ? `/products/${product.id}/edit` : '/products' %>" method="POST"
+            class="product-form">
+
+            <div class="form-field full-width">
+              <label for="name">Product Name *</label>
+              <input type="text" id="name" name="name" maxlength="150" placeholder="Example: Office Paper"
+                value="<%= product?.name || '' %>" required>
+            </div>
+
+            <div class="form-field full-width">
+              <label for="description">Description</label>
+              <textarea id="description" name="description" rows="4"
+                placeholder="Enter a product description..."><%= product?.description || '' %></textarea>
+            </div>
+
+            <div class="form-field">
+              <label for="sku">SKU</label>
+              <input type="text" id="sku" name="sku" maxlength="50" placeholder="Example: PAP-001"
+                value="<%= product?.sku || '' %>">
+              <span class="field-hint">
+                A unique identifier for this product.
+              </span>
+            </div>
+
+            <div class="form-field">
+              <label for="category_id">Category</label>
+              <select id="category_id" name="category_id">
+                <option value="">Select a category</option>
+
+                <% categories.forEach(category=> { %>
+                  <option value="<%= category.id %>" <%=String(product?.category_id || '' )===String(category.id)
+                    ? 'selected' : '' %>>
+                    <%= category.name %>
+                  </option>
+                  <% }) %>
+              </select>
+            </div>
+
+            <div class="form-divider"></div>
+
+            <div class="form-section-title full-width">
+              <h3>Inventory and Pricing</h3>
+              <p>Set the current quantity and stock alert level.</p>
+            </div>
+
+            <div class="form-field">
+              <label for="quantity">Quantity *</label>
+              <input type="number" id="quantity" name="quantity" min="0" step="1" value="<%= product?.quantity ?? 0 %>"
+                required>
+            </div>
+
+            <div class="form-field">
+              <label for="price">Price ($) *</label>
+              <input type="number" id="price" name="price" min="0" step="0.01" value="<%= product?.price ?? 0 %>"
+                required>
+            </div>
+
+            <div class="form-field full-width">
+              <label for="low_stock_threshold">Low Stock Threshold *</label>
+              <input type="number" id="low_stock_threshold" name="low_stock_threshold" min="0" step="1"
+                value="<%= product?.low_stock_threshold ?? 5 %>" required>
+              <span class="field-hint">
+                Stock will be marked as low when the quantity reaches this level.
+              </span>
+            </div>
+
+            <div class="form-divider"></div>
+
+            <div class="form-actions full-width">
+              <a href="/products" class="cancel-action">
+                Cancel
+              </a>
+
+              <button type="submit" class="primary-action">
+                <%= product ? "Update Product" : "Save Product" %>
+              </button>
+            </div>
+
+          </form>
+    </section>
+
   </main>
+
 </body>
+
 </html>
