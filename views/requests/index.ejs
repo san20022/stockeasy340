@@ -1,45 +1,185 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Requests | StockEasy</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
-  <main>
-    <h1>My Product Requests</h1>
-    <p>Welcome, <%= user.full_name %></p>
 
-    <a href="/requests/new">Create New Request</a>
-    <a href="/products">Inventory</a>
+<body class="dashboard-page">
 
-    <% if (requests.length === 0) { %>
-      <p>You have not submitted any requests.</p>
-    <% } else { %>
-      <table>
-        <thead>
-          <tr>
-            <th>Request ID</th>
-            <th>Status</th>
-            <th>Submitted</th>
-            <th>Assigned Employee</th>
-            <th>History</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% requests.forEach(request => { %>
-            <tr>
-              <td>#<%= request.id %></td>
-              <td><%= request.status.replace("_", " ") %></td>
-              <td><%= new Date(request.created_at).toLocaleDateString() %></td>
-              <td><%= request.assigned_name || "Not assigned" %></td>
-              <td><a href="/requests/<%= request.id %>/history">View History</a></td>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    <% } %>
+  <header class="topbar">
+    <a href="/dashboard" class="brand">StockEasy</a>
+
+    <nav class="main-nav">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/products">Inventory</a>
+      <a href="/requests" class="active">My Requests</a>
+      <a href="/requests/new">New Request</a>
+    </nav>
+
+    <div class="user-menu">
+      <span>
+        <%= user.full_name %>
+      </span>
+      <span class="role-label">
+        <%= user.role %>
+      </span>
+
+      <form action="/logout" method="POST">
+        <button type="submit" class="button-secondary">
+          Logout
+        </button>
+      </form>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+
+    <section class="request-heading">
+      <div>
+        <p class="eyebrow">CUSTOMER PORTAL</p>
+        <h1>My Product Requests</h1>
+        <p class="page-description">
+          Track your requests and review their current status.
+        </p>
+      </div>
+
+      <a href="/requests/new" class="primary-action">
+        + Create New Request
+      </a>
+    </section>
+
+    <!-- Customer request statistics -->
+    <section class="stats-grid request-stats">
+
+      <article class="stat-card">
+        <span class="stat-label">Total Requests</span>
+        <strong>
+          <%= stats.total %>
+        </strong>
+        <span class="stat-description">All your requests</span>
+      </article>
+
+      <article class="stat-card warning-card">
+        <span class="stat-label">Submitted</span>
+        <strong>
+          <%= stats.submitted %>
+        </strong>
+        <span class="stat-description">Waiting for review</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">In Progress</span>
+        <strong>
+          <%= stats.inProgress %>
+        </strong>
+        <span class="stat-description">Being processed</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Completed</span>
+        <strong>
+          <%= stats.completed %>
+        </strong>
+        <span class="stat-description">Successfully completed</span>
+      </article>
+
+      <article class="stat-card danger-card">
+        <span class="stat-label">Cancelled</span>
+        <strong>
+          <%= stats.cancelled %>
+        </strong>
+        <span class="stat-description">Cancelled requests</span>
+      </article>
+
+    </section>
+
+    <!-- Customer requests -->
+    <section class="request-panel">
+
+      <div class="request-panel-heading">
+        <div>
+          <h2>Request History</h2>
+          <p>Review the progress of your submitted requests.</p>
+        </div>
+
+        <span class="product-count">
+          <%= requests.length %> requests
+        </span>
+      </div>
+
+      <% if (requests.length===0) { %>
+
+        <div class="empty-state">
+          <h3>You have no requests yet</h3>
+          <p>
+            Browse the inventory and submit your first product request.
+          </p>
+
+          <a href="/requests/new" class="primary-action">
+            Create Your First Request
+          </a>
+        </div>
+
+        <% } else { %>
+
+          <div class="table-container">
+            <table class="request-table">
+              <thead>
+                <tr>
+                  <th>Request ID</th>
+                  <th>Status</th>
+                  <th>Submitted</th>
+                  <th>Assigned Employee</th>
+                  <th>History</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <% requests.forEach(request=> { %>
+                  <tr>
+
+                    <td>
+                      <strong class="request-id">
+                        #<%= request.id %>
+                      </strong>
+                    </td>
+
+                    <td>
+                      <span class="request-status status-<%= request.status %>">
+                        <%= request.status.replace("_", " " ) %>
+                      </span>
+                    </td>
+
+                    <td>
+                      <%= new Date(request.created_at).toLocaleDateString() %>
+                    </td>
+
+                    <td>
+                      <%= request.assigned_name || "Not assigned" %>
+                    </td>
+
+                    <td>
+                      <a href="/requests/<%= request.id %>/history" class="history-link">
+                        View History
+                      </a>
+                    </td>
+
+                  </tr>
+                  <% }) %>
+              </tbody>
+            </table>
+          </div>
+
+          <% } %>
+
+    </section>
+
   </main>
+
 </body>
+
 </html>

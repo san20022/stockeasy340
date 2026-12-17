@@ -1,44 +1,182 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Request History | StockEasy</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Request #<%= requestId %> History | StockEasy</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
-  <main>
-    <h1>Request #<%= requestId %> History</h1>
 
-    <% if (history.length === 0) { %>
-      <p>No history is available.</p>
-    <% } else { %>
-      <table>
-        <thead>
-          <tr>
-            <th>Previous Status</th>
-            <th>New Status</th>
-            <th>Changed By</th>
-            <th>Date</th>
-            <th>Notes</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% history.forEach(entry => { %>
-            <tr>
-              <td><%= entry.old_status || "Created" %></td>
-              <td><%= entry.new_status.replace("_", " ") %></td>
-              <td><%= entry.changed_by_name || "System" %></td>
-              <td><%= new Date(entry.changed_at).toLocaleString() %></td>
-              <td><%= entry.notes || "" %></td>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    <% } %>
+<body class="dashboard-page">
 
-    <a href="/requests">Back to My Requests</a>
-    <a href="/requests/manage">Manage Requests</a>
+  <header class="topbar">
+    <a href="/dashboard" class="brand">StockEasy</a>
+
+    <nav class="main-nav">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/products">Inventory</a>
+
+      <% if (user && ["admin", "employee" ].includes(user.role)) { %>
+        <a href="/requests/manage">Manage Requests</a>
+        <% } else { %>
+          <a href="/requests">My Requests</a>
+          <a href="/requests/new">New Request</a>
+          <% } %>
+
+            <% if (user && user.role==="admin" ) { %>
+              <a href="/admin/categories">Categories</a>
+              <a href="/admin/users">Users</a>
+              <% } %>
+    </nav>
+
+    <div class="user-menu">
+      <span>
+        <%= user.full_name %>
+      </span>
+      <span class="role-label">
+        <%= user.role %>
+      </span>
+
+      <form action="/logout" method="POST">
+        <button type="submit" class="button-secondary">
+          Logout
+        </button>
+      </form>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+
+    <section class="request-heading">
+      <div>
+        <p class="eyebrow">STOCKEASY MANAGEMENT</p>
+        <h1>Request History</h1>
+        <p class="page-description">
+          Review all recorded changes for request #<%= requestId %>.
+        </p>
+      </div>
+
+      <span class="request-reference">
+        Request #<%= requestId %>
+      </span>
+    </section>
+
+    <section class="request-panel history-panel">
+
+      <div class="request-panel-heading">
+        <div>
+          <h2>Activity Timeline</h2>
+          <p>A record of request activity and status changes.</p>
+        </div>
+
+        <span class="product-count">
+          <%= history.length %> activities
+        </span>
+      </div>
+
+      <% if (history.length===0) { %>
+
+        <div class="empty-state">
+          <h3>No history available</h3>
+          <p>
+            There are currently no recorded activities for this request.
+          </p>
+        </div>
+
+        <% } else { %>
+
+          <div class="history-timeline">
+
+            <% history.forEach((entry, index)=> { %>
+              <article class="history-entry">
+
+                <div class="timeline-marker">
+                  <span></span>
+                </div>
+
+                <div class="history-entry-content">
+
+                  <div class="history-entry-header">
+                    <div>
+                      <span class="history-event-number">
+                        ACTIVITY <%= index + 1 %>
+                      </span>
+
+                      <h3>
+                        <%= entry.old_status ? "Request status updated" : "Request created" %>
+                      </h3>
+                    </div>
+
+                    <time class="history-date">
+                      <%= new Date(entry.changed_at).toLocaleString() %>
+                    </time>
+                  </div>
+
+                  <div class="history-status-change">
+
+                    <% if (entry.old_status) { %>
+                      <div class="history-status-block">
+                        <span class="history-label">Previous status</span>
+                        <span class="request-status status-<%= entry.old_status %>">
+                          <%= entry.old_status.replace("_", " " ) %>
+                        </span>
+                      </div>
+
+                      <span class="history-arrow">→</span>
+                      <% } %>
+
+                        <div class="history-status-block">
+                          <span class="history-label">New status</span>
+                          <span class="request-status status-<%= entry.new_status %>">
+                            <%= entry.new_status.replace("_", " " ) %>
+                          </span>
+                        </div>
+
+                  </div>
+
+                  <div class="history-meta">
+                    <div>
+                      <span class="history-label">Changed by</span>
+                      <strong>
+                        <%= entry.changed_by_name || "System" %>
+                      </strong>
+                    </div>
+
+                    <% if (entry.notes) { %>
+                      <div class="history-notes">
+                        <span class="history-label">Notes</span>
+                        <p>
+                          <%= entry.notes %>
+                        </p>
+                      </div>
+                      <% } %>
+                  </div>
+
+                </div>
+              </article>
+              <% }) %>
+
+          </div>
+
+          <% } %>
+
+            <div class="history-footer">
+              <% if (user && ["admin", "employee" ].includes(user.role)) { %>
+                <a href="/requests/manage" class="button-secondary-light">
+                  Back to Manage Requests
+                </a>
+                <% } else { %>
+                  <a href="/requests" class="button-secondary-light">
+                    Back to My Requests
+                  </a>
+                  <% } %>
+            </div>
+
+    </section>
+
   </main>
+
 </body>
+
 </html>

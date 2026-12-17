@@ -1,73 +1,239 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Manage Requests | StockEasy</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
-  <main>
-    <h1>Manage Customer Requests</h1>
-    <a href="/products">Back to Inventory</a>
 
-    <% if (requests.length === 0) { %>
-      <p>No customer requests have been submitted.</p>
-    <% } else { %>
-      <table>
-        <thead>
-          <tr>
-            <th>Request</th>
-            <th>Customer</th>
-            <th>Status</th>
-            <th>Assigned To</th>
-            <th>Update Status</th>
-            <th>History</th>
-          </tr>
-        </thead>
-        <tbody>
-          <% requests.forEach(request => { %>
-            <tr>
-              <td>#<%= request.id %></td>
-              <td><%= request.customer_name %></td>
-              <td><%= request.status.replace("_", " ") %></td>
-              <td>
-                <%= request.assigned_name || "Not assigned" %>
-                <% if (employees.length > 0) { %>
-                  <form action="/requests/<%= request.id %>/assign" method="POST">
-                    <select name="employee_id" required>
-                      <option value="">Select employee</option>
-                      <% employees.forEach(employee => { %>
-                        <option
-                          value="<%= employee.id %>"
-                          <%= Number(request.assigned_to) === Number(employee.id) ? "selected" : "" %>>
-                          <%= employee.full_name %>
-                        </option>
-                      <% }) %>
-                    </select>
-                    <button type="submit">Assign</button>
-                  </form>
-                <% } else { %>
-                  <p>No employees registered.</p>
-                <% } %>
-              </td>
-              <td>
-                <form action="/requests/<%= request.id %>/status" method="POST">
-                  <select name="status" required>
-                    <option value="submitted" <%= request.status === "submitted" ? "selected" : "" %>>Submitted</option>
-                    <option value="in_progress" <%= request.status === "in_progress" ? "selected" : "" %>>In Progress</option>
-                    <option value="completed" <%= request.status === "completed" ? "selected" : "" %>>Completed</option>
-                    <option value="cancelled" <%= request.status === "cancelled" ? "selected" : "" %>>Cancelled</option>
-                  </select>
-                  <button type="submit">Update</button>
-                </form>
-              </td>
-              <td><a href="/requests/<%= request.id %>/history">View History</a></td>
-            </tr>
-          <% }) %>
-        </tbody>
-      </table>
-    <% } %>
+<body class="dashboard-page">
+
+  <header class="topbar">
+    <a href="/dashboard" class="brand">StockEasy</a>
+
+    <nav class="main-nav">
+      <a href="/dashboard">Dashboard</a>
+      <a href="/products">Inventory</a>
+      <a href="/requests/manage" class="active">Manage Requests</a>
+
+      <% if (user.role==="admin" ) { %>
+        <a href="/admin/categories">Categories</a>
+        <a href="/admin/users">Users</a>
+        <% } %>
+    </nav>
+
+    <div class="user-menu">
+      <span>
+        <%= user.full_name %>
+      </span>
+      <span class="role-label">
+        <%= user.role %>
+      </span>
+
+      <form action="/logout" method="POST">
+        <button type="submit" class="button-secondary">
+          Logout
+        </button>
+      </form>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+
+    <section class="request-heading">
+      <div>
+        <p class="eyebrow">STOCKEASY MANAGEMENT</p>
+        <h1>Customer Requests</h1>
+        <p class="page-description">
+          Review, assign and manage customer product requests.
+        </p>
+      </div>
+    </section>
+
+    <!-- Request statistics -->
+    <section class="stats-grid request-stats">
+
+      <article class="stat-card">
+        <span class="stat-label">Total Requests</span>
+        <strong>
+          <%= stats.total %>
+        </strong>
+        <span class="stat-description">All customer requests</span>
+      </article>
+
+      <article class="stat-card warning-card">
+        <span class="stat-label">Submitted</span>
+        <strong>
+          <%= stats.submitted %>
+        </strong>
+        <span class="stat-description">Waiting for review</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">In Progress</span>
+        <strong>
+          <%= stats.inProgress %>
+        </strong>
+        <span class="stat-description">Currently being processed</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Completed</span>
+        <strong>
+          <%= stats.completed %>
+        </strong>
+        <span class="stat-description">Successfully completed</span>
+      </article>
+
+      <article class="stat-card danger-card">
+        <span class="stat-label">Cancelled</span>
+        <strong>
+          <%= stats.cancelled %>
+        </strong>
+        <span class="stat-description">Cancelled requests</span>
+      </article>
+
+    </section>
+
+    <!-- Requests table -->
+    <section class="request-panel">
+
+      <div class="request-panel-heading">
+        <div>
+          <h2>All Customer Requests</h2>
+          <p>Manage assignments and request progress.</p>
+        </div>
+
+        <span class="product-count">
+          <%= requests.length %> requests
+        </span>
+      </div>
+
+      <% if (requests.length===0) { %>
+
+        <div class="empty-state">
+          <h3>No requests yet</h3>
+          <p>Customer requests will appear here when submitted.</p>
+        </div>
+
+        <% } else { %>
+
+          <div class="table-container">
+            <table class="request-table">
+              <thead>
+                <tr>
+                  <th>Request</th>
+                  <th>Customer</th>
+                  <th>Status</th>
+                  <th>Assigned Employee</th>
+                  <th>Update Status</th>
+                  <th>History</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                <% requests.forEach(request=> { %>
+                  <tr>
+
+                    <td>
+                      <strong class="request-id">
+                        #<%= request.id %>
+                      </strong>
+                    </td>
+
+                    <td>
+                      <strong>
+                        <%= request.customer_name %>
+                      </strong>
+                    </td>
+
+                    <td>
+                      <span class="request-status status-<%= request.status %>">
+                        <%= request.status.replace("_", " " ) %>
+                      </span>
+                    </td>
+
+                    <td>
+                      <div class="assignment-cell">
+
+                        <span class="assigned-name">
+                          <%= request.assigned_name || "Not assigned" %>
+                        </span>
+
+                        <% if (employees.length> 0) { %>
+                          <form action="/requests/<%= request.id %>/assign" method="POST" class="inline-request-form">
+
+                            <select name="employee_id" required>
+                              <option value="">Select employee</option>
+
+                              <% employees.forEach(employee=> { %>
+                                <option value="<%= employee.id %>" <%=Number(request.assigned_to)===Number(employee.id)
+                                  ? "selected" : "" %>>
+                                  <%= employee.full_name %>
+                                </option>
+                                <% }) %>
+                            </select>
+
+                            <button type="submit" class="small-primary-button">
+                              Assign
+                            </button>
+                          </form>
+                          <% } else { %>
+                            <span class="field-hint">
+                              No employees registered.
+                            </span>
+                            <% } %>
+
+                      </div>
+                    </td>
+
+                    <td>
+                      <form action="/requests/<%= request.id %>/status" method="POST" class="status-update-form">
+
+                        <select name="status" required>
+                          <option value="submitted" <%=request.status==="submitted" ? "selected" : "" %>>
+                            Submitted
+                          </option>
+
+                          <option value="in_progress" <%=request.status==="in_progress" ? "selected" : "" %>>
+                            In Progress
+                          </option>
+
+                          <option value="completed" <%=request.status==="completed" ? "selected" : "" %>>
+                            Completed
+                          </option>
+
+                          <option value="cancelled" <%=request.status==="cancelled" ? "selected" : "" %>>
+                            Cancelled
+                          </option>
+                        </select>
+
+                        <button type="submit" class="small-primary-button">
+                          Update
+                        </button>
+                      </form>
+                    </td>
+
+                    <td>
+                      <a href="/requests/<%= request.id %>/history" class="history-link">
+                        View History
+                      </a>
+                    </td>
+
+                  </tr>
+                  <% }) %>
+              </tbody>
+            </table>
+          </div>
+
+          <% } %>
+
+    </section>
+
   </main>
+
 </body>
+
 </html>

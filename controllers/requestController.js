@@ -1,3 +1,4 @@
+
 import {
   getAvailableProducts,
   createRequest,
@@ -10,10 +11,25 @@ import {
   assignRequest
 } from "../models/requestModel.js";
 
+function getRequestStats(requests) {
+  return {
+    total: requests.length,
+    submitted: requests.filter(r => r.status === "submitted").length,
+    inProgress: requests.filter(r => r.status === "in_progress").length,
+    completed: requests.filter(r => r.status === "completed").length,
+    cancelled: requests.filter(r => r.status === "cancelled").length
+  };
+}
+
 export async function showNewRequest(req, res, next) {
   try {
     const products = await getAvailableProducts();
-    res.render("requests/new", { products, error: null });
+
+    res.render("requests/new", {
+      user: req.session.user,
+      products,
+      error: null
+    });
   } catch (error) {
     next(error);
   }
@@ -43,7 +59,9 @@ export async function submitRequest(req, res, next) {
       )
     ) {
       const products = await getAvailableProducts();
+
       return res.status(400).render("requests/new", {
+        user: req.session.user,
         products,
         error: "Select valid products and quantities."
       });
@@ -59,11 +77,14 @@ export async function submitRequest(req, res, next) {
   } catch (error) {
     if (error.message.includes("inventory")) {
       const products = await getAvailableProducts();
+
       return res.status(400).render("requests/new", {
+        user: req.session.user,
         products,
         error: error.message
       });
     }
+
     next(error);
   }
 }
@@ -71,9 +92,11 @@ export async function submitRequest(req, res, next) {
 export async function showCustomerRequests(req, res, next) {
   try {
     const requests = await getCustomerRequests(req.session.user.id);
+
     res.render("requests/index", {
       requests,
-      user: req.session.user
+      user: req.session.user,
+      stats: getRequestStats(requests)
     });
   } catch (error) {
     next(error);
@@ -84,7 +107,13 @@ export async function showAllRequests(req, res, next) {
   try {
     const requests = await getAllRequests();
     const employees = await getEmployees();
-    res.render("requests/admin", { requests, employees });
+
+    res.render("requests/admin", {
+      requests,
+      employees,
+      user: req.session.user,
+      stats: getRequestStats(requests)
+    });
   } catch (error) {
     next(error);
   }
@@ -112,7 +141,13 @@ export async function assignRequestToEmployee(req, res, next) {
 
 export async function changeRequestStatus(req, res, next) {
   try {
-    const allowed = ["submitted", "in_progress", "completed", "cancelled"];
+    const allowed = [
+      "submitted",
+      "in_progress",
+      "completed",
+      "cancelled"
+    ];
+
     const status = req.body.status;
 
     if (!allowed.includes(status)) {
@@ -141,17 +176,20 @@ export async function showRequestHistory(req, res, next) {
 
     const user = req.session.user;
     const isStaff = ["admin", "employee"].includes(user.role);
-    const isOwner = Number(request.customer_id) === Number(user.id);
+    const isOwner =
+      Number(request.customer_id) === Number(user.id);
 
     if (!isStaff && !isOwner) {
       return res.status(403).send("Access denied.");
     }
 
     const history = await getRequestHistory(req.params.id);
+
     res.render("requests/history", {
       history,
       requestId: req.params.id,
-      isStaff
+      isStaff,
+      user
     });
   } catch (error) {
     next(error);
