@@ -3,32 +3,152 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Register | StockEasy</title>
+  <meta name="theme-color" content="#10213b">
+  <title>Create Account | StockEasy</title>
   <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
-  <main class="auth-container">
-    <h1>Create your StockEasy account</h1>
-    <p>Manage your inventory with confidence.</p>
 
-    <% if (error) { %>
-      <p class="error"><%= error %></p>
-    <% } %>
+<body class="auth-modern">
 
-    <form action="/register" method="POST">
-      <label>Full name</label>
-      <input type="text" name="full_name" required maxlength="100">
+  <main class="auth-layout">
 
-      <label>Email</label>
-      <input type="email" name="email" required maxlength="150">
+    <section class="auth-brand-panel">
+      <a href="/login" class="auth-brand">
+        <span class="auth-brand-icon">S</span>
+        <span>StockEasy</span>
+      </a>
 
-      <label>Password</label>
-      <input type="password" name="password" required minlength="8">
+      <div class="auth-brand-content">
+        <span class="auth-eyebrow">YOUR INVENTORY. YOUR CONTROL.</span>
 
-      <button type="submit">Create Account</button>
-    </form>
+        <h1>Everything organized. Everything connected.</h1>
 
-    <p>Already registered? <a href="/login">Sign in</a></p>
+        <p>
+          Create your account and discover a better way
+          to manage products, inventory, and requests.
+        </p>
+
+        <div class="auth-benefits">
+          <div class="auth-benefit">
+            <span>01</span>
+            <div>
+              <strong>Stay organized</strong>
+              <p>Keep your inventory information in one place.</p>
+            </div>
+          </div>
+
+          <div class="auth-benefit">
+            <span>02</span>
+            <div>
+              <strong>Track requests</strong>
+              <p>Follow requests and their progress.</p>
+            </div>
+          </div>
+
+          <div class="auth-benefit">
+            <span>03</span>
+            <div>
+              <strong>Work smarter</strong>
+              <p>Access the tools you need in one workspace.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-brand-footer">
+        <span>Organize smarter. Work better.</span>
+        <span>© <%= new Date().getFullYear() %> StockEasy</span>
+      </div>
+    </section>
+
+    <section class="auth-form-panel">
+      <div class="auth-form-wrapper">
+
+        <div class="auth-mobile-brand">
+          <span class="auth-brand-icon">S</span>
+          <strong>StockEasy</strong>
+        </div>
+
+        <div class="auth-heading">
+          <span class="auth-eyebrow auth-eyebrow-light">GET STARTED</span>
+          <h2>Create your account</h2>
+          <p>Fill in your information to join StockEasy.</p>
+        </div>
+
+        <% if (error) { %>
+          <div class="auth-error" role="alert">
+            <span>!</span>
+            <%= error %>
+          </div>
+        <% } %>
+
+        <form action="/register" method="POST" class="auth-modern-form">
+
+          <div class="auth-field">
+            <label for="full_name">Full name</label>
+            <input
+              type="text"
+              id="full_name"
+              name="full_name"
+              placeholder="Your full name"
+              autocomplete="name"
+              maxlength="100"
+              required
+            >
+          </div>
+
+          <div class="auth-field">
+            <label for="email">Email address</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+              maxlength="150"
+              required
+            >
+          </div>
+
+          <div class="auth-field">
+            <label for="password">Password</label>
+            <input
+              type="password"
+              id="password"
+              name="password"
+              placeholder="At least 8 characters"
+              autocomplete="new-password"
+              minlength="8"
+              required
+            >
+            <span class="auth-field-help">Use at least 8 characters.</span>
+          </div>
+
+          <button type="submit" class="auth-submit">
+            Create Account
+            <span>→</span>
+          </button>
+
+        </form>
+
+        <div class="auth-divider">
+          <span>ALREADY HAVE AN ACCOUNT?</span>
+        </div>
+
+        <a href="/login" class="auth-create-account">
+          Sign in instead
+          <span>→</span>
+        </a>
+
+        <p class="auth-security-note">
+          <span>✓</span>
+          Your account is protected with secure authentication.
+        </p>
+
+      </div>
+    </section>
+
   </main>
+
 </body>
 </html>
