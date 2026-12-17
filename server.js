@@ -9,6 +9,7 @@ import authRoutes from "./routes/authRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import requestRoutes from "./routes/requestRoutes.js";
+import dashboardRoutes from "./routes/dashboardRoutes.js";
 
 dotenv.config();
 
@@ -77,7 +78,7 @@ app.use((req, res, next) => {
 
 // Home
 app.get("/", (req, res) => {
-  res.redirect(req.session.user ? "/products" : "/login");
+  res.redirect(req.session.user ? "/dashboard" : "/login");
 });
 
 // Database health check
@@ -97,6 +98,7 @@ app.get("/health", async (req, res, next) => {
 
 // Application routes
 app.use(authRoutes);
+app.use("/dashboard", dashboardRoutes);
 app.use("/products", productRoutes);
 app.use("/admin", adminRoutes);
 app.use("/requests", requestRoutes);

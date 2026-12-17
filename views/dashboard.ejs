@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard | StockEasy</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body class="dashboard-page">
+
+    <header class="topbar">
+        <a href="/dashboard" class="brand">StockEasy</a>
+
+        <nav class="main-nav">
+            <a href="/dashboard" class="active">Dashboard</a>
+            <a href="/products">Inventory</a>
+
+            <% if (user.role==="customer" ) { %>
+                <a href="/requests">My Requests</a>
+                <a href="/requests/new">New Request</a>
+                <% } %>
+
+                    <% if (user.role==="admin" || user.role==="employee" ) { %>
+                        <a href="/requests/manage">Manage Requests</a>
+                        <% } %>
+
+                            <% if (user.role==="admin" ) { %>
+                                <a href="/admin/categories">Categories</a>
+                                <a href="/admin/users">Users</a>
+                                <% } %>
+        </nav>
+
+        <div class="user-menu">
+            <span>
+                <%= user.full_name %>
+            </span>
+            <span class="role-label">
+                <%= user.role %>
+            </span>
+            <form action="/logout" method="POST">
+                <button type="submit" class="button-secondary">Logout</button>
+            </form>
+        </div>
+    </header>
+
+    <main class="dashboard-container">
+
+        <section class="welcome-section">
+            <div>
+                <p class="eyebrow">STOCKEASY MANAGEMENT</p>
+                <h1>Welcome, <%= user.full_name %>
+                </h1>
+                <p>Here is an overview of your account and inventory activity.</p>
+            </div>
+            <span class="role-badge">
+                <%= user.role %>
+            </span>
+        </section>
+
+        <% if (user.role==="admin" || user.role==="employee" ) { %>
+
+            <section class="stats-grid">
+
+                <article class="stat-card">
+                    <span class="stat-label">Total Products</span>
+                    <strong>
+                        <%= stats.total_products %>
+                    </strong>
+                    <span class="stat-description">Products in inventory</span>
+                </article>
+
+                <article class="stat-card warning-card">
+                    <span class="stat-label">Low Stock</span>
+                    <strong>
+                        <%= stats.low_stock %>
+                    </strong>
+                    <span class="stat-description">At or below stock threshold</span>
+                </article>
+
+                <article class="stat-card danger-card">
+                    <span class="stat-label">Out of Stock</span>
+                    <strong>
+                        <%= stats.out_of_stock %>
+                    </strong>
+                    <span class="stat-description">Zero quantity</span>
+                </article>
+
+                <article class="stat-card">
+                    <span class="stat-label">Pending Requests</span>
+                    <strong>
+                        <%= stats.submitted + stats.in_progress %>
+                    </strong>
+                    <span class="stat-description">Submitted or in progress</span>
+                </article>
+
+                <% if (user.role==="admin" ) { %>
+                    <article class="stat-card">
+                        <span class="stat-label">Registered Users</span>
+                        <strong>
+                            <%= stats.total_users %>
+                        </strong>
+                        <span class="stat-description">All user accounts</span>
+                    </article>
+                    <% } %>
+
+            </section>
+
+            <section class="dashboard-section">
+                <h2>Request Overview</h2>
+
+                <div class="status-grid">
+                    <div class="status-item">
+                        <span>Submitted</span>
+                        <strong>
+                            <%= stats.submitted %>
+                        </strong>
+                    </div>
+
+                    <div class="status-item">
+                        <span>In Progress</span>
+                        <strong>
+                            <%= stats.in_progress %>
+                        </strong>
+                    </div>
+
+                    <div class="status-item">
+                        <span>Completed</span>
+                        <strong>
+                            <%= stats.completed %>
+                        </strong>
+                    </div>
+
+                    <div class="status-item">
+                        <span>Cancelled</span>
+                        <strong>
+                            <%= stats.cancelled %>
+                        </strong>
+                    </div>
+                </div>
+            </section>
+
+            <% } else { %>
+
+                <section class="stats-grid customer-stats">
+
+                    <article class="stat-card">
+                        <span class="stat-label">My Requests</span>
+                        <strong>
+                            <%= stats.total_requests %>
+                        </strong>
+                    </article>
+
+                    <article class="stat-card warning-card">
+                        <span class="stat-label">Submitted</span>
+                        <strong>
+                            <%= stats.submitted %>
+                        </strong>
+                    </article>
+
+                    <article class="stat-card">
+                        <span class="stat-label">In Progress</span>
+                        <strong>
+                            <%= stats.in_progress %>
+                        </strong>
+                    </article>
+
+                    <article class="stat-card">
+                        <span class="stat-label">Completed</span>
+                        <strong>
+                            <%= stats.completed %>
+                        </strong>
+                    </article>
+
+                </section>
+
+                <% } %>
+
+                    <section class="quick-actions">
+                        <h2>Quick Actions</h2>
+
+                        <div class="action-links">
+
+                            <a href="/products" class="action-card">
+                                <strong>View Inventory</strong>
+                                <span>Browse available products</span>
+                            </a>
+
+                            <% if (user.role==="admin" || user.role==="employee" ) { %>
+                                <a href="/products/new" class="action-card">
+                                    <strong>Add Product</strong>
+                                    <span>Create a new inventory item</span>
+                                </a>
+
+                                <a href="/requests/manage" class="action-card">
+                                    <strong>Manage Requests</strong>
+                                    <span>Review and update requests</span>
+                                </a>
+                                <% } %>
+
+                                    <% if (user.role==="customer" ) { %>
+                                        <a href="/requests/new" class="action-card">
+                                            <strong>Create Request</strong>
+                                            <span>Submit a new product request</span>
+                                        </a>
+
+                                        <a href="/requests" class="action-card">
+                                            <strong>My Requests</strong>
+                                            <span>Track your requests</span>
+                                        </a>
+                                        <% } %>
+
+                                            <% if (user.role==="admin" ) { %>
+                                                <a href="/admin/users" class="action-card">
+                                                    <strong>Manage Users</strong>
+                                                    <span>Manage accounts and roles</span>
+                                                </a>
+                                                <% } %>
+
+                        </div>
+                    </section>
+
+    </main>
+</body>
+
+</html>

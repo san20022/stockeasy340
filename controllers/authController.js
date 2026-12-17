@@ -44,7 +44,7 @@ export async function register(req, res, next) {
 
       req.session.save((saveError) => {
         if (saveError) return next(saveError);
-        res.redirect("/products");
+        res.redirect("/dashboard");
       });
     });
   } catch (error) {
@@ -92,7 +92,7 @@ export async function login(req, res, next) {
         }
 
         console.log("LOGIN SUCCESS: Session saved for", user.email);
-        return res.redirect("/products");
+        return res.redirect("/dashboard");
       });
     });
   } catch (error) {
@@ -105,7 +105,7 @@ export function logout(req, res, next) {
   req.session.destroy((error) => {
     if (error) return next(error);
 
-    res.clearCookie("connect.sid");
+    res.clearCookie("stockeasy.sid");
     res.redirect("/login");
   });
 }
