@@ -16,7 +16,7 @@
     <nav class="main-nav">
       <a href="/dashboard">Dashboard</a>
       <a href="/products">Inventory</a>
-      <a href="/requests" class="active">My Requests</a>
+      <a href="/requests">My Requests</a>
       <a href="/requests/new" class="active">New Request</a>
     </nav>
 
@@ -60,7 +60,7 @@
         </div>
 
         <% if (error) { %>
-          <div class="error request-error">
+          <div class="error request-error" role="alert">
             <%= error %>
           </div>
           <% } %>
@@ -89,12 +89,11 @@
                     <option value="">Choose a product</option>
 
                     <% products.forEach(product=> { %>
-                      <option value="<%= product.id %>" <%=String(product.id)===String(selectedProductId || "" )
-                        ? "selected" : "" %>
-                        <%= Number(product.quantity) <=0 ? "disabled" : "" %>>
-                          <%= product.name %> — Available: <%= product.quantity %>
+                      <option value="<%= product.id %>">
+                        <%= product.name %> — Available: <%= product.quantity %>
                       </option>
                       <% }) %>
+
                   </select>
 
                   <p class="form-help">
