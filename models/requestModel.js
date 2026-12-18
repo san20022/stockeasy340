@@ -1,9 +1,11 @@
+
 import pool from "../config/database.js";
 
 export async function getAvailableProducts() {
   const result = await pool.query(
     "SELECT id, name, price, quantity FROM products WHERE quantity > 0 ORDER BY name"
   );
+
   return result.rows;
 }
 
@@ -28,7 +30,10 @@ export async function createRequest(customerId, items, notes) {
         [item.product_id]
       );
 
-      if (!product.rows[0] || product.rows[0].quantity < item.quantity) {
+      if (
+        !product.rows[0] ||
+        Number(product.rows[0].quantity) < item.quantity
+      ) {
         throw new Error("Insufficient inventory for one or more products.");
       }
 
@@ -48,6 +53,7 @@ export async function createRequest(customerId, items, notes) {
     );
 
     await client.query("COMMIT");
+
     return request;
   } catch (error) {
     await client.query("ROLLBACK");
@@ -66,6 +72,7 @@ export async function getCustomerRequests(customerId) {
      ORDER BY r.created_at DESC`,
     [customerId]
   );
+
   return result.rows;
 }
 
@@ -78,6 +85,7 @@ export async function getAllRequests() {
      LEFT JOIN users a ON r.assigned_to = a.id
      ORDER BY r.created_at DESC`
   );
+
   return result.rows;
 }
 
@@ -147,6 +155,7 @@ export async function updateRequestStatus(id, status, userId) {
     );
 
     await client.query("COMMIT");
+
     return updated.rows[0];
   } catch (error) {
     await client.query("ROLLBACK");
@@ -185,7 +194,10 @@ export async function assignRequest(id, employeeId, assignedBy) {
     }
 
     await client.query(
-      "UPDATE requests SET assigned_to = $1, updated_at = CURRENT_TIMESTAMP WHERE id = $2",
+      `UPDATE requests
+       SET assigned_to = $1,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2`,
       [employeeId, id]
     );
 
@@ -210,6 +222,151 @@ export async function assignRequest(id, employeeId, assignedBy) {
   }
 }
 
+// Get a customer request and its products for editing.
+export async function getRequestForEdit(requestId, customerId) {
+  const result = await pool.query(
+    `SELECT
+       r.id,
+       r.customer_id,
+       r.status,
+       r.notes,
+       ri.product_id,
+       ri.quantity,
+       p.name AS product_name,
+       p.price,
+       p.quantity AS available_quantity
+     FROM requests r
+     LEFT JOIN request_items ri ON r.id = ri.request_id
+     LEFT JOIN products p ON ri.product_id = p.id
+     WHERE r.id = $1
+       AND r.customer_id = $2`,
+    [requestId, customerId]
+  );
+
+  if (result.rows.length === 0) {
+    return null;
+  }
+
+  return {
+    id: result.rows[0].id,
+    customer_id: result.rows[0].customer_id,
+    status: result.rows[0].status,
+    notes: result.rows[0].notes,
+    items: result.rows
+      .filter(row => row.product_id !== null)
+      .map(row => ({
+        product_id: row.product_id,
+        quantity: row.quantity,
+        product_name: row.product_name,
+        price: row.price,
+        available_quantity: row.available_quantity
+      }))
+  };
+}
+
+// Update a customer's request using a database transaction.
+export async function updateCustomerRequest(
+  requestId,
+  customerId,
+  items,
+  notes
+) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const requestResult = await client.query(
+      `SELECT id, status
+       FROM requests
+       WHERE id = $1 AND customer_id = $2
+       FOR UPDATE`,
+      [requestId, customerId]
+    );
+
+    if (!requestResult.rows[0]) {
+      throw new Error("Request not found or access denied.");
+    }
+
+    if (requestResult.rows[0].status !== "submitted") {
+      throw new Error("Only submitted requests can be edited.");
+    }
+
+    if (!items.length) {
+      throw new Error("At least one product is required.");
+    }
+
+    // Validate product quantities before changing request items.
+    const validatedProducts = [];
+
+    for (const item of items) {
+      const productResult = await client.query(
+        `SELECT id, price, quantity
+         FROM products
+         WHERE id = $1
+         FOR UPDATE`,
+        [item.product_id]
+      );
+
+      const product = productResult.rows[0];
+
+      if (
+        !product ||
+        Number(product.quantity) < item.quantity
+      ) {
+        throw new Error("Insufficient inventory for one or more products.");
+      }
+
+      validatedProducts.push({
+        ...item,
+        price: product.price
+      });
+    }
+
+    await client.query(
+      "DELETE FROM request_items WHERE request_id = $1",
+      [requestId]
+    );
+
+    for (const item of validatedProducts) {
+      await client.query(
+        `INSERT INTO request_items
+         (request_id, product_id, quantity, unit_price)
+         VALUES ($1, $2, $3, $4)`,
+        [requestId, item.product_id, item.quantity, item.price]
+      );
+    }
+
+    await client.query(
+      `UPDATE requests
+       SET notes = $1,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2`,
+      [notes || null, requestId]
+    );
+
+    await client.query(
+      `INSERT INTO request_history
+       (request_id, changed_by, old_status, new_status, notes)
+       VALUES ($1, $2, 'submitted', 'submitted', $3)`,
+      [
+        requestId,
+        customerId,
+        "Customer updated request details."
+      ]
+    );
+
+    await client.query("COMMIT");
+
+    return true;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function getRequestHistory(requestId) {
   const result = await pool.query(
     `SELECT h.*, u.full_name AS changed_by_name
@@ -219,6 +376,7 @@ export async function getRequestHistory(requestId) {
      ORDER BY h.changed_at ASC`,
     [requestId]
   );
+
   return result.rows;
 }
 
@@ -227,6 +385,7 @@ export async function getRequestById(requestId) {
     "SELECT id, customer_id FROM requests WHERE id = $1",
     [requestId]
   );
+
   return result.rows[0];
 }
 
