@@ -8,7 +8,9 @@ import {
   getRequestHistory,
   getRequestById,
   getEmployees,
-  assignRequest
+  assignRequest,
+  getRequestForEdit,
+  updateCustomerRequest
 } from "../models/requestModel.js";
 
 function getRequestStats(requests) {
@@ -54,6 +56,7 @@ export async function submitRequest(req, res, next) {
       items.length === 0 ||
       items.some(item =>
         !Number.isInteger(item.product_id) ||
+        item.product_id <= 0 ||
         !Number.isInteger(item.quantity) ||
         item.quantity <= 0
       )
@@ -75,7 +78,7 @@ export async function submitRequest(req, res, next) {
 
     res.redirect("/requests");
   } catch (error) {
-    if (error.message.includes("inventory")) {
+    if (error.message.toLowerCase().includes("inventory")) {
       const products = await getAvailableProducts();
 
       return res.status(400).render("requests/new", {
@@ -99,6 +102,92 @@ export async function showCustomerRequests(req, res, next) {
       stats: getRequestStats(requests)
     });
   } catch (error) {
+    next(error);
+  }
+}
+
+// Display the edit form for a customer's own request.
+export async function showEditRequest(req, res, next) {
+  try {
+    const request = await getRequestForEdit(
+      req.params.id,
+      req.session.user.id
+    );
+
+    if (!request) {
+      return res.status(404).send("Request not found.");
+    }
+
+    if (request.status !== "submitted") {
+      return res.status(403).send(
+        "Only submitted requests can be edited."
+      );
+    }
+
+    const products = await getAvailableProducts();
+
+    res.render("requests/edit", {
+      user: req.session.user,
+      request,
+      products,
+      error: null
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+// Save changes to a customer's own request.
+export async function editCustomerRequest(req, res, next) {
+  try {
+    const productIds = Array.isArray(req.body.product_id)
+      ? req.body.product_id
+      : [req.body.product_id];
+
+    const quantities = Array.isArray(req.body.quantity)
+      ? req.body.quantity
+      : [req.body.quantity];
+
+    const items = productIds.map((id, index) => ({
+      product_id: Number(id),
+      quantity: Number(quantities[index])
+    }));
+
+    if (
+      items.length === 0 ||
+      items.some(item =>
+        !Number.isInteger(item.product_id) ||
+        item.product_id <= 0 ||
+        !Number.isInteger(item.quantity) ||
+        item.quantity <= 0
+      )
+    ) {
+      return res.status(400).send(
+        "Select valid products and quantities."
+      );
+    }
+
+    await updateCustomerRequest(
+      req.params.id,
+      req.session.user.id,
+      items,
+      req.body.notes
+    );
+
+    res.redirect("/requests");
+  } catch (error) {
+    if (error.message.includes("not found")) {
+      return res.status(404).send(error.message);
+    }
+
+    if (
+      error.message.includes("submitted") ||
+      error.message.includes("inventory") ||
+      error.message.includes("required")
+    ) {
+      return res.status(400).send(error.message);
+    }
+
     next(error);
   }
 }
