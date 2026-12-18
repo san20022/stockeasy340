@@ -1,3 +1,4 @@
+
 import express from "express";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 
@@ -8,7 +9,10 @@ import {
   showAllRequests,
   changeRequestStatus,
   showRequestHistory,
-  assignRequestToEmployee
+  assignRequestToEmployee,
+  showEditRequest,
+  editCustomerRequest,
+  cancelCustomerRequestAction
 } from "../controllers/requestController.js";
 
 const router = express.Router();
@@ -17,6 +21,29 @@ const router = express.Router();
 router.get("/new", requireAuth, requireRole("customer"), showNewRequest);
 router.post("/", requireAuth, requireRole("customer"), submitRequest);
 router.get("/", requireAuth, showCustomerRequests);
+
+// Customer request editing
+router.get(
+  "/:id/edit",
+  requireAuth,
+  requireRole("customer"),
+  showEditRequest
+);
+
+router.post(
+  "/:id/edit",
+  requireAuth,
+  requireRole("customer"),
+  editCustomerRequest
+);
+
+// Customer request cancellation
+router.post(
+  "/:id/cancel",
+  requireAuth,
+  requireRole("customer"),
+  cancelCustomerRequestAction
+);
 
 // Admin and employee management
 router.get(

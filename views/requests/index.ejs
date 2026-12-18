@@ -6,6 +6,42 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>My Requests | StockEasy</title>
   <link rel="stylesheet" href="/css/styles.css">
+
+  <style>
+    /* Always visible customer cancellation button */
+    .request-cancel-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 9px 16px;
+      border: 1px solid #dc2626;
+      border-radius: 7px;
+      background-color: #fee2e2;
+      color: #b91c1c;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      opacity: 1;
+      visibility: visible;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .request-cancel-button:hover {
+      background-color: #dc2626;
+      color: #ffffff;
+    }
+
+    .request-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .request-actions form {
+      margin: 0;
+    }
+  </style>
 </head>
 
 <body class="dashboard-page">
@@ -128,6 +164,7 @@
 
           <div class="table-container">
             <table class="request-table">
+
               <thead>
                 <tr>
                   <th>Request ID</th>
@@ -135,11 +172,13 @@
                   <th>Submitted</th>
                   <th>Assigned Employee</th>
                   <th>History</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
 
               <tbody>
                 <% requests.forEach(request=> { %>
+
                   <tr>
 
                     <td>
@@ -168,9 +207,38 @@
                       </a>
                     </td>
 
+                    <td>
+                      <% if (request.status==="submitted" ) { %>
+
+                        <div class="request-actions">
+
+                          <a href="/requests/<%= request.id %>/edit" class="history-link">
+                            Edit
+                          </a>
+
+                          <form action="/requests/<%= request.id %>/cancel" method="POST"
+                            onsubmit="return confirm('Are you sure you want to cancel this request?');">
+                            <button type="submit" class="request-cancel-button">
+                              Cancel
+                            </button>
+                          </form>
+
+                        </div>
+
+                        <% } else { %>
+
+                          <span class="form-help">
+                            No actions available
+                          </span>
+
+                          <% } %>
+                    </td>
+
                   </tr>
+
                   <% }) %>
               </tbody>
+
             </table>
           </div>
 

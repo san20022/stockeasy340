@@ -10,7 +10,8 @@ import {
   getEmployees,
   assignRequest,
   getRequestForEdit,
-  updateCustomerRequest
+  updateCustomerRequest,
+  cancelCustomerRequest
 } from "../models/requestModel.js";
 
 function getRequestStats(requests) {
@@ -185,6 +186,28 @@ export async function editCustomerRequest(req, res, next) {
       error.message.includes("inventory") ||
       error.message.includes("required")
     ) {
+      return res.status(400).send(error.message);
+    }
+
+    next(error);
+  }
+}
+
+// Cancel a customer's own submitted request.
+export async function cancelCustomerRequestAction(req, res, next) {
+  try {
+    await cancelCustomerRequest(
+      req.params.id,
+      req.session.user.id
+    );
+
+    res.redirect("/requests");
+  } catch (error) {
+    if (error.message.includes("not found")) {
+      return res.status(404).send(error.message);
+    }
+
+    if (error.message.includes("cancelled")) {
       return res.status(400).send(error.message);
     }
 

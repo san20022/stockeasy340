@@ -296,7 +296,6 @@ export async function updateCustomerRequest(
       throw new Error("At least one product is required.");
     }
 
-    // Validate product quantities before changing request items.
     const validatedProducts = [];
 
     for (const item of items) {
@@ -359,6 +358,63 @@ export async function updateCustomerRequest(
     await client.query("COMMIT");
 
     return true;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+// Cancel a customer's own submitted request.
+export async function cancelCustomerRequest(requestId, customerId) {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const requestResult = await client.query(
+      `SELECT id, status
+       FROM requests
+       WHERE id = $1 AND customer_id = $2
+       FOR UPDATE`,
+      [requestId, customerId]
+    );
+
+    if (!requestResult.rows[0]) {
+      throw new Error("Request not found or access denied.");
+    }
+
+    const oldStatus = requestResult.rows[0].status;
+
+    if (oldStatus !== "submitted") {
+      throw new Error("Only submitted requests can be cancelled.");
+    }
+
+    const updated = await client.query(
+      `UPDATE requests
+       SET status = 'cancelled',
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $1
+       RETURNING *`,
+      [requestId]
+    );
+
+    await client.query(
+      `INSERT INTO request_history
+       (request_id, changed_by, old_status, new_status, notes)
+       VALUES ($1, $2, $3, 'cancelled', $4)`,
+      [
+        requestId,
+        customerId,
+        oldStatus,
+        "Customer cancelled request."
+      ]
+    );
+
+    await client.query("COMMIT");
+
+    return updated.rows[0];
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
