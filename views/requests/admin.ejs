@@ -6,6 +6,58 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Manage Requests | StockEasy</title>
   <link rel="stylesheet" href="/css/styles.css">
+
+  <style>
+    .request-products {
+      min-width: 190px;
+      max-width: 270px;
+    }
+
+    .request-product-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 7px 0;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 13px;
+    }
+
+    .request-product-item:last-child {
+      border-bottom: none;
+    }
+
+    .request-product-name {
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    .request-product-quantity {
+      white-space: nowrap;
+      color: #64748b;
+    }
+
+    .request-product-price {
+      display: block;
+      margin-top: 3px;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    .no-request-products {
+      color: #94a3b8;
+      font-size: 13px;
+    }
+
+    .request-table td {
+      vertical-align: middle;
+    }
+
+    @media (max-width: 900px) {
+      .request-products {
+        min-width: 160px;
+      }
+    }
+  </style>
 </head>
 
 <body class="dashboard-page">
@@ -47,7 +99,7 @@
         <p class="eyebrow">STOCKEASY MANAGEMENT</p>
         <h1>Customer Requests</h1>
         <p class="page-description">
-          Review, assign and manage customer product requests.
+          Review products, assign employees and manage customer requests.
         </p>
       </div>
     </section>
@@ -103,7 +155,7 @@
       <div class="request-panel-heading">
         <div>
           <h2>All Customer Requests</h2>
-          <p>Manage assignments and request progress.</p>
+          <p>Review requested products, assignments and progress.</p>
         </div>
 
         <span class="product-count">
@@ -122,10 +174,12 @@
 
           <div class="table-container">
             <table class="request-table">
+
               <thead>
                 <tr>
                   <th>Request</th>
                   <th>Customer</th>
+                  <th>Requested Products</th>
                   <th>Status</th>
                   <th>Assigned Employee</th>
                   <th>Update Status</th>
@@ -135,6 +189,7 @@
 
               <tbody>
                 <% requests.forEach(request=> { %>
+
                   <tr>
 
                     <td>
@@ -149,12 +204,54 @@
                       </strong>
                     </td>
 
+                    <!-- Requested products and quantities -->
+                    <td>
+                      <div class="request-products">
+
+                        <% const requestedProducts=request.requested_products || request.items || []; %>
+
+                          <% if (requestedProducts.length> 0) { %>
+
+                            <% requestedProducts.forEach(item=> { %>
+
+                              <div class="request-product-item">
+                                <div>
+                                  <span class="request-product-name">
+                                    <%= item.product_name %>
+                                  </span>
+
+                                  <span class="request-product-price">
+                                    $<%= Number(item.unit_price).toFixed(2) %> each
+                                  </span>
+                                </div>
+
+                                <span class="request-product-quantity">
+                                  Qty: <strong>
+                                    <%= item.quantity %>
+                                  </strong>
+                                </span>
+                              </div>
+
+                              <% }) %>
+
+                                <% } else { %>
+
+                                  <span class="no-request-products">
+                                    No products recorded
+                                  </span>
+
+                                  <% } %>
+
+                      </div>
+                    </td>
+
                     <td>
                       <span class="request-status status-<%= request.status %>">
                         <%= request.status.replace("_", " " ) %>
                       </span>
                     </td>
 
+                    <!-- Employee assignment -->
                     <td>
                       <div class="assignment-cell">
 
@@ -162,15 +259,16 @@
                           <%= request.assigned_name || "Not assigned" %>
                         </span>
 
-                        <% if (employees.length> 0) { %>
-                          <form action="/requests/<%= request.id %>/assign" method="POST" class="inline-request-form">
+                        <% if (user.role==="admin" && employees.length> 0) { %>
 
+                          <form action="/requests/<%= request.id %>/assign" method="POST" class="inline-request-form">
                             <select name="employee_id" required>
                               <option value="">Select employee</option>
 
                               <% employees.forEach(employee=> { %>
                                 <option value="<%= employee.id %>" <%=Number(request.assigned_to)===Number(employee.id)
-                                  ? "selected" : "" %>>
+                                  ? "selected" : "" %>
+                                  >
                                   <%= employee.full_name %>
                                 </option>
                                 <% }) %>
@@ -180,19 +278,24 @@
                               Assign
                             </button>
                           </form>
-                          <% } else { %>
+
+                          <% } else if (user.role==="admin" ) { %>
+
                             <span class="field-hint">
                               No employees registered.
                             </span>
+
                             <% } %>
 
                       </div>
                     </td>
 
+                    <!-- Status update -->
                     <td>
                       <form action="/requests/<%= request.id %>/status" method="POST" class="status-update-form">
 
                         <select name="status" required>
+
                           <option value="submitted" <%=request.status==="submitted" ? "selected" : "" %>>
                             Submitted
                           </option>
@@ -208,14 +311,17 @@
                           <option value="cancelled" <%=request.status==="cancelled" ? "selected" : "" %>>
                             Cancelled
                           </option>
+
                         </select>
 
                         <button type="submit" class="small-primary-button">
                           Update
                         </button>
+
                       </form>
                     </td>
 
+                    <!-- Request history -->
                     <td>
                       <a href="/requests/<%= request.id %>/history" class="history-link">
                         View History
@@ -223,8 +329,10 @@
                     </td>
 
                   </tr>
+
                   <% }) %>
               </tbody>
+
             </table>
           </div>
 

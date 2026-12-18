@@ -76,13 +76,30 @@ export async function getCustomerRequests(customerId) {
   return result.rows;
 }
 
+// Get all requests, including their requested products and quantities.
 export async function getAllRequests() {
   const result = await pool.query(
-    `SELECT r.*, u.full_name AS customer_name,
-            a.full_name AS assigned_name
+    `SELECT
+       r.*,
+       u.full_name AS customer_name,
+       a.full_name AS assigned_name,
+       COALESCE(
+         JSON_AGG(
+           JSON_BUILD_OBJECT(
+             'product_id', p.id,
+             'product_name', p.name,
+             'quantity', ri.quantity,
+             'unit_price', ri.unit_price
+           )
+         ) FILTER (WHERE ri.product_id IS NOT NULL),
+         '[]'
+       ) AS requested_products
      FROM requests r
      JOIN users u ON r.customer_id = u.id
      LEFT JOIN users a ON r.assigned_to = a.id
+     LEFT JOIN request_items ri ON r.id = ri.request_id
+     LEFT JOIN products p ON ri.product_id = p.id
+     GROUP BY r.id, u.full_name, a.full_name
      ORDER BY r.created_at DESC`
   );
 
