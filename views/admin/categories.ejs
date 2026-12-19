@@ -4,154 +4,179 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Categories | StockEasy</title>
+  <title>Manage Categories | StockEasy</title>
   <link rel="stylesheet" href="/css/styles.css">
+
+  <style>
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+    }
+
+    .category-card {
+      padding: 1.25rem;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .category-card h3 {
+      margin-top: 0;
+    }
+
+    .category-edit {
+      margin-top: 1rem;
+      padding-top: 1rem;
+      border-top: 1px solid #ddd;
+    }
+
+    .category-edit summary {
+      cursor: pointer;
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+
+    .category-edit label {
+      display: block;
+      margin: 0.75rem 0 0.25rem;
+      font-weight: 600;
+    }
+
+    .category-edit input,
+    .category-edit textarea {
+      width: 100%;
+      padding: 0.65rem;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      box-sizing: border-box;
+    }
+
+    .category-edit textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    .category-actions {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    .success-message {
+      padding: 0.85rem 1rem;
+      margin: 1rem 0;
+      border-radius: 6px;
+      background: #e8f5e9;
+      color: #1b5e20;
+    }
+
+    .error-message {
+      padding: 0.85rem 1rem;
+      margin: 1rem 0;
+      border-radius: 6px;
+      background: #ffebee;
+      color: #b71c1c;
+    }
+  </style>
 </head>
 
-<body class="dashboard-page">
+<body>
+  <header>
+    <h1>StockEasy</h1>
 
-  <header class="topbar">
-    <a href="/dashboard" class="brand">StockEasy</a>
-
-    <nav class="main-nav">
+    <nav>
       <a href="/dashboard">Dashboard</a>
-      <a href="/products">Inventory</a>
-      <a href="/requests/manage">Manage Requests</a>
-      <a href="/admin/categories" class="active">Categories</a>
+      <a href="/inventory">Inventory</a>
+      <a href="/requests">Manage Requests</a>
+      <a href="/admin/categories">Categories</a>
       <a href="/admin/users">Users</a>
     </nav>
-
-    <div class="user-menu">
-      <span>
-        <%= user.full_name %>
-      </span>
-      <span class="role-label">
-        <%= user.role %>
-      </span>
-
-      <form action="/logout" method="POST">
-        <button type="submit" class="button-secondary">Logout</button>
-      </form>
-    </div>
   </header>
 
-  <main class="dashboard-container">
+  <main class="container">
+    <h2>Manage Categories</h2>
+    <p>Create, edit, and manage your inventory categories.</p>
 
-    <section class="page-heading">
-      <div>
-        <p class="eyebrow">STOCKEASY MANAGEMENT</p>
-        <h1>Category Management</h1>
-        <p class="page-description">
-          Organize your inventory by creating and managing product categories.
-        </p>
+    <% if (success) { %>
+      <div class="success-message">
+        <%= success %>
       </div>
-    </section>
-
-    <section class="category-layout">
-
-      <div class="admin-panel category-form-panel">
-        <div class="panel-heading">
-          <div>
-            <h2>Add New Category</h2>
-            <p>Create a category for organizing your products.</p>
-          </div>
-        </div>
+      <% } %>
 
         <% if (error) { %>
-          <div class="error">
+          <div class="error-message">
             <%= error %>
           </div>
           <% } %>
 
-            <form action="/admin/categories" method="POST" class="admin-form">
+            <section>
+              <h2>Add New Category</h2>
 
-              <label for="name">Category Name</label>
-              <input id="name" type="text" name="name" maxlength="100" placeholder="Example: Electronics" required>
+              <form action="/admin/categories" method="POST">
+                <label for="name">Category Name</label>
+                <input type="text" id="name" name="name" required maxlength="100" placeholder="Enter category name">
 
-              <label for="description">Description</label>
-              <textarea id="description" name="description" rows="4" placeholder="Describe this category..."></textarea>
+                <label for="description">Description</label>
+                <textarea id="description" name="description" placeholder="Enter category description"></textarea>
 
-              <button type="submit" class="primary-action">
-                + Add Category
-              </button>
+                <button type="submit">Add Category</button>
+              </form>
+            </section>
 
-            </form>
-      </div>
+            <section>
+              <h2>Existing Categories</h2>
 
-      <div class="admin-panel category-list-panel">
+              <% if (categories.length===0) { %>
+                <p>No categories have been created yet.</p>
+                <% } else { %>
+                  <div class="category-grid">
+                    <% categories.forEach(category=> { %>
+                      <article class="category-card">
+                        <h3>
+                          <%= category.name %>
+                        </h3>
 
-        <div class="panel-heading category-list-heading">
-          <div>
-            <h2>Existing Categories</h2>
-            <p>Manage the categories available in your inventory.</p>
-          </div>
+                        <p>
+                          <%= category.description || "No description provided." %>
+                        </p>
 
-          <span class="count-label">
-            <%= categories.length %>
-              <%= categories.length===1 ? "category" : "categories" %>
-          </span>
-        </div>
+                        <details class="category-edit">
+                          <summary>Edit Category</summary>
 
-        <% if (categories.length===0) { %>
+                          <form action="/admin/categories/<%= category.id %>/edit" method="POST">
+                            <label for="name-<%= category.id %>">
+                              Category Name
+                            </label>
 
-          <div class="empty-state">
-            <h3>No categories yet</h3>
-            <p>
-              Create your first category using the form.
-            </p>
-          </div>
+                            <input type="text" id="name-<%= category.id %>" name="name" value="<%= category.name %>"
+                              required maxlength="100">
 
-          <% } else { %>
+                            <label for="description-<%= category.id %>">
+                              Description
+                            </label>
 
-            <div class="category-grid">
+                            <textarea id="description-<%= category.id %>"
+                              name="description"><%= category.description || "" %></textarea>
 
-              <% categories.forEach(category=> { %>
+                            <div class="category-actions">
+                              <button type="submit">Save Changes</button>
+                            </div>
+                          </form>
+                        </details>
 
-                <article class="category-card">
-
-                  <div class="category-card-content">
-                    <div class="category-icon">#</div>
-
-                    <div>
-                      <h3>
-                        <%= category.name %>
-                      </h3>
-
-                      <p>
-                        <%= category.description || "No description provided." %>
-                      </p>
-                    </div>
+                        <form action="/admin/categories/<%= category.id %>/delete" method="POST"
+                          onsubmit="return confirm('Are you sure you want to delete this category?');">
+                          <button type="submit">Delete Category</button>
+                        </form>
+                      </article>
+                      <% }); %>
                   </div>
-
-                  <form action="/admin/categories/<%= category.id %>/delete" method="POST"
-                    onsubmit="return confirm('Are you sure you want to delete this category?');">
-
-                    <button type="submit" class="danger-button">
-                      Delete
-                    </button>
-
-                  </form>
-
-                </article>
-
-                <% }) %>
-
-            </div>
-
-            <% } %>
-
-      </div>
-
-    </section>
-
-    <div class="page-footer">
-      <a href="/products" class="button-secondary-light">
-        Back to Inventory
-      </a>
-    </div>
-
+                  <% } %>
+            </section>
   </main>
-
 </body>
 
 </html>

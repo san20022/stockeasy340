@@ -2,6 +2,7 @@
 import {
   getAllCategories,
   createCategory,
+  updateCategory,
   deleteCategory
 } from "../models/categoryModel.js";
 
@@ -20,14 +21,14 @@ export async function showCategories(req, res, next) {
   try {
     const categories = await getAllCategories();
 
-    res.render("admin/categories", {
+    return res.render("admin/categories", {
       user: req.session.user,
       categories,
       error: req.query.error || null,
       success: req.query.success || null
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }
 
@@ -47,7 +48,7 @@ export async function addCategory(req, res, next) {
 
     await createCategory(name, description);
 
-    res.redirect(
+    return res.redirect(
       "/admin/categories?success=" +
       encodeURIComponent("Category created successfully.")
     );
@@ -65,20 +66,78 @@ export async function addCategory(req, res, next) {
       }
     }
 
-    next(error);
+    return next(error);
+  }
+}
+
+export async function editCategory(req, res, next) {
+  try {
+    const id = Number(req.params.id);
+    const name = req.body.name?.trim();
+    const description = req.body.description?.trim() || null;
+
+    if (!Number.isInteger(id) || id <= 0 || !name) {
+      return res.redirect(
+        "/admin/categories?error=" +
+        encodeURIComponent("Please provide a valid category name.")
+      );
+    }
+
+    const updatedCategory = await updateCategory(
+      id,
+      name,
+      description
+    );
+
+    if (!updatedCategory) {
+      return res.redirect(
+        "/admin/categories?error=" +
+        encodeURIComponent("Category not found.")
+      );
+    }
+
+    return res.redirect(
+      "/admin/categories?success=" +
+      encodeURIComponent("Category updated successfully.")
+    );
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.redirect(
+        "/admin/categories?error=" +
+        encodeURIComponent("A category with this name already exists.")
+      );
+    }
+
+    return next(error);
   }
 }
 
 export async function removeCategory(req, res, next) {
   try {
-    await deleteCategory(req.params.id);
+    const deletedCategory = await deleteCategory(req.params.id);
 
-    res.redirect(
+    if (!deletedCategory) {
+      return res.redirect(
+        "/admin/categories?error=" +
+        encodeURIComponent("Category not found.")
+      );
+    }
+
+    return res.redirect(
       "/admin/categories?success=" +
       encodeURIComponent("Category deleted successfully.")
     );
   } catch (error) {
-    if (error.code === "23503") {
+    console.error("CATEGORY DELETE ERROR:", {
+      code: error.code,
+      message: error.message,
+      constraint: error.constraint
+    });
+
+    if (
+      error.code === "23503" ||
+      error.code === "23001"
+    ) {
       return res.redirect(
         "/admin/categories?error=" +
         encodeURIComponent(
@@ -87,6 +146,6 @@ export async function removeCategory(req, res, next) {
       );
     }
 
-    next(error);
+    return next(error);
   }
 }

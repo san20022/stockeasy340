@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS categories (
 CREATE TABLE IF NOT EXISTS products (
     id SERIAL PRIMARY KEY,
     category_id INTEGER REFERENCES categories(id)
-        ON DELETE SET NULL,
+        ON DELETE RESTRICT,
     created_by INTEGER REFERENCES users(id)
         ON DELETE SET NULL,
     name VARCHAR(150) NOT NULL,
