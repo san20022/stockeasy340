@@ -22,26 +22,30 @@ function validProduct(data) {
   );
 }
 
+function calculateProductStats(products) {
+  return {
+    total: products.length,
+    lowStock: products.filter(
+      product =>
+        Number(product.quantity) > 0 &&
+        Number(product.quantity) <= Number(product.low_stock_threshold)
+    ).length,
+    outOfStock: products.filter(
+      product => Number(product.quantity) === 0
+    ).length
+  };
+}
+
 export async function showProducts(req, res, next) {
   try {
     const products = await getAllProducts();
-
-    const stats = {
-      total: products.length,
-      lowStock: products.filter(
-        product =>
-          Number(product.quantity) > 0 &&
-          Number(product.quantity) <= Number(product.low_stock_threshold)
-      ).length,
-      outOfStock: products.filter(
-        product => Number(product.quantity) === 0
-      ).length
-    };
+    const stats = calculateProductStats(products);
 
     res.render("products/index", {
       user: req.session.user,
       products,
-      stats
+      stats,
+      error: null
     });
   } catch (error) {
     next(error);
@@ -162,6 +166,23 @@ export async function removeProduct(req, res, next) {
 
     res.redirect("/products");
   } catch (error) {
+    if (error.code === "23503" || error.code === "23001") {
+      try {
+        const products = await getAllProducts();
+        const stats = calculateProductStats(products);
+
+        return res.status(409).render("products/index", {
+          user: req.session.user,
+          products,
+          stats,
+          error:
+            "This product cannot be deleted because it is associated with an existing request."
+        });
+      } catch (renderError) {
+        return next(renderError);
+      }
+    }
+
     next(error);
   }
 }

@@ -1,4 +1,3 @@
-
 # StockEasy340 – Inventory Management System
 
 ## Project Overview
@@ -7,7 +6,7 @@ StockEasy340 is a web-based inventory and product request management application
 
 The application provides a centralized platform where administrators, employees, and customers can access features according to their assigned roles.
 
-The system uses Node.js, Express, PostgreSQL, and EJS, following the Model-View-Controller (MVC) architectural pattern.
+The system is built using Node.js, Express.js, PostgreSQL, and EJS, following the Model-View-Controller (MVC) architectural pattern.
 
 ## Live Application
 
@@ -28,34 +27,37 @@ The system uses Node.js, Express, PostgreSQL, and EJS, following the Model-View-
 - bcryptjs
 - Render
 
-## Features
+## Application Features
 
 ### Authentication and Security
 
 - User registration and login.
-- Secure password hashing with bcrypt.
+- Secure password hashing using bcrypt.
 - PostgreSQL-backed session storage.
 - Role-based access control.
 - Protected application routes.
 - Environment-based configuration.
+- HTTP-only session cookies.
+- Secure session cookie configuration in production.
 
 ### Administrator
 
 - View and manage registered users.
 - Change user roles.
-- Create and delete product categories.
+- Create, edit, and delete product categories.
 - Create, edit, and delete products.
 - View and manage customer requests.
+- Review requested products, quantities, and unit prices.
 - Assign requests to employees.
 - Update request statuses.
-- Review request history.
+- Review request activity history.
 
 ### Employee
 
 - Access inventory information.
 - View and manage customer requests.
 - Update request statuses.
-- Review request history.
+- Review request activity history.
 
 ### Customer
 
@@ -63,23 +65,29 @@ The system uses Node.js, Express, PostgreSQL, and EJS, following the Model-View-
 - Browse available products.
 - Submit product requests.
 - View personal requests.
+- Edit submitted requests.
+- Cancel submitted requests.
 - Track request status.
-- Review request history.
+- Review request activity history.
+
+Customers can edit or cancel requests while they remain in the submitted status. Requests that are already in progress or completed cannot be cancelled through the customer interface.
 
 ## Database Design
 
-StockEasy uses PostgreSQL as its relational database.
+StockEasy340 uses PostgreSQL as its relational database management system.
 
-The database includes six primary tables:
+The application database includes six primary tables:
 
 | Table | Purpose |
 |---|---|
-| users | Stores user accounts and roles. |
+| users | Stores user accounts and application roles. |
 | categories | Stores inventory categories. |
 | products | Stores product and inventory information. |
 | requests | Stores customer requests and their statuses. |
-| request_items | Connects requests with requested products. |
-| request_history | Records request status changes. |
+| request_items | Connects requests with requested products, quantities, and unit prices. |
+| request_history | Records request activity and status changes. |
+
+The PostgreSQL session store also uses a `session` table managed automatically by `connect-pg-simple`.
 
 ### Entity Relationships
 
@@ -90,24 +98,27 @@ The database includes six primary tables:
 - A request can contain multiple request items.
 - Each request item references a product.
 - A request can have multiple history records.
+- A user can be associated with multiple request history records as the person who made a change.
 
 ### Entity Relationship Diagram
 
-The database structure and relationships are defined in:
+The following diagram illustrates the six primary database tables, their primary keys, foreign keys, and relationships.
+
+![StockEasy340 Entity Relationship Diagram](public/images/stockeasy340-erd.png)
+
+The database structure, constraints, foreign keys, and indexes are defined in:
 
 `database/schema.sql`
 
-This SQL schema documents the tables, foreign keys, constraints, and indexes.
-
 ## Application Architecture
 
-The application follows the Model-View-Controller (MVC) architecture.
+The application follows the Model-View-Controller (MVC) architectural pattern.
 
 - **Models:** Handle PostgreSQL queries and database operations.
-- **Views:** Render application pages using EJS.
+- **Views:** Render application pages using EJS templates.
 - **Controllers:** Process requests and coordinate application logic.
 - **Routes:** Define application endpoints.
-- **Middleware:** Protect routes and enforce role permissions.
+- **Middleware:** Handle authentication, access control, and request processing.
 
 ## Project Structure
 
@@ -133,22 +144,25 @@ stockeasy340/
 │   ├── requestModel.js
 │   └── userModel.js
 ├── public/
-│   └── css/
-│       └── styles.css
+│   ├── css/
+│   └── images/
+│       └── stockeasy340-erd.png
 ├── routes/
 │   ├── adminRoutes.js
 │   ├── authRoutes.js
 │   ├── dashboardRoutes.js
 │   ├── productRoutes.js
 │   └── requestRoutes.js
+├── scripts/
+│   ├── createEmployee.js
+│   ├── initDatabase.js
+│   └── promoteAdmin.js
 ├── views/
 │   ├── admin/
 │   ├── auth/
 │   ├── products/
 │   ├── requests/
 │   └── dashboard.ejs
-├── scripts/
-├── .env
 ├── .gitignore
 ├── package.json
 ├── package-lock.json
@@ -165,29 +179,29 @@ stockeasy340/
 - PostgreSQL database
 - Git
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/san20022/stockeasy340.git
 ```
 
-### 2. Enter the project directory
+### 2. Enter the Project Directory
 
 ```bash
 cd stockeasy340
 ```
 
-### 3. Install dependencies
+### 3. Install Dependencies
 
 ```bash
 npm install
 ```
 
-### 4. Configure environment variables
+### 4. Configure Environment Variables
 
-Create a `.env` file in the project root.
+Create a `.env` file in the project root directory.
 
-Configure the following variables using your own database credentials:
+Configure the following variables using your own PostgreSQL connection details:
 
 ```env
 PORT=3000
@@ -199,21 +213,27 @@ DB_SSL=false
 
 Use the appropriate SSL configuration for your PostgreSQL provider.
 
-Never commit your `.env` file or expose database credentials.
+Never commit the `.env` file or expose database credentials.
 
-### 5. Initialize the database
+### 5. Initialize the Database
+
+Run:
 
 ```bash
 npm run db:init
 ```
 
-### 6. Start the development server
+This command executes `database/schema.sql` and creates the primary application tables.
+
+The PostgreSQL session table is created automatically by `connect-pg-simple` when the application starts if it does not already exist.
+
+### 6. Start the Development Server
 
 ```bash
 npm run dev
 ```
 
-### 7. Open the application
+### 7. Open the Application
 
 Visit:
 
@@ -226,7 +246,7 @@ http://localhost:3000
 | `npm install` | Installs project dependencies. |
 | `npm run dev` | Starts the development server with Nodemon. |
 | `npm start` | Starts the production server. |
-| `npm run db:init` | Initializes the database schema. |
+| `npm run db:init` | Initializes the primary database schema. |
 
 ## Deployment
 
@@ -241,15 +261,27 @@ Production deployment requires:
 - The appropriate database SSL configuration.
 - `NODE_ENV=production`.
 
+The application uses PostgreSQL for application data and session storage.
+
 ## Security Considerations
 
 - Passwords are hashed using bcrypt.
 - Sessions are stored in PostgreSQL.
-- Restricted routes use authentication and role middleware.
+- Session cookies use HTTP-only protection and secure settings in production.
+- Authentication and role-based middleware protect restricted routes.
 - Database operations use parameterized SQL queries.
 - EJS escapes displayed user-provided values.
 - Environment variables protect sensitive configuration.
+- Application logs avoid displaying user email addresses and session identifiers.
+
+## Known Limitations
+
+- Test account credentials for the administrator, employee, and customer roles are not currently documented in this README.
+- Customer request cancellation changes the request status to cancelled rather than permanently deleting the request and its history.
+- The application currently uses basic text responses for its 404 and 500 error pages.
 
 ## Repository
 
-GitHub: https://github.com/san20022/stockeasy340
+**GitHub:** https://github.com/san20022/stockeasy340
+
+**Live Application:** https://stockeasy340.onrender.com

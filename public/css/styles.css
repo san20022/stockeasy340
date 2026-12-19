@@ -2276,6 +2276,7 @@ body.dashboard-page header.topbar .button-secondary:hover {
     font-size: 27px;
   }
 }
+
 /* =========================================
    STOCKEASY - MODERN AUTHENTICATION PAGES
 ========================================= */
@@ -2321,11 +2322,11 @@ body.dashboard-page header.topbar .button-secondary:hover {
   height: 450px;
   right: -230px;
   bottom: -220px;
-  border: 1px solid rgba(255,255,255,0.10);
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 50%;
   box-shadow:
-    0 0 0 45px rgba(255,255,255,0.025),
-    0 0 0 90px rgba(255,255,255,0.02);
+    0 0 0 45px rgba(255, 255, 255, 0.025),
+    0 0 0 90px rgba(255, 255, 255, 0.02);
   pointer-events: none;
 }
 
@@ -2383,7 +2384,7 @@ body.dashboard-page header.topbar .button-secondary:hover {
   line-height: 1.12;
 }
 
-.auth-brand-content > p {
+.auth-brand-content>p {
   max-width: 465px;
   color: #c3d0e0;
   font-size: 16px;
@@ -2396,10 +2397,10 @@ body.dashboard-page header.topbar .button-secondary:hover {
   max-width: 470px;
   margin-top: 42px;
   padding: 25px;
-  border: 1px solid rgba(255,255,255,0.15);
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 19px;
-  background: rgba(255,255,255,0.075);
-  box-shadow: 0 22px 55px rgba(0,0,0,0.14);
+  background: rgba(255, 255, 255, 0.075);
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.14);
   backdrop-filter: blur(12px);
 }
 
@@ -2409,10 +2410,10 @@ body.dashboard-page header.topbar .button-secondary:hover {
   justify-content: space-between;
   gap: 15px;
   padding-bottom: 21px;
-  border-bottom: 1px solid rgba(255,255,255,0.12);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
-.preview-header > div {
+.preview-header>div {
   display: grid;
   gap: 7px;
 }
@@ -2459,18 +2460,18 @@ body.dashboard-page header.topbar .button-secondary:hover {
   height: 39px;
   border-radius: 11px;
   color: #c5dcff;
-  background: rgba(255,255,255,0.12);
+  background: rgba(255, 255, 255, 0.12);
   font-size: 19px;
 }
 
 .preview-icon-blue {
   color: #8dc2ff;
-  background: rgba(59,130,246,0.19);
+  background: rgba(59, 130, 246, 0.19);
 }
 
 .preview-icon-green {
   color: #8ee5bb;
-  background: rgba(16,185,129,0.16);
+  background: rgba(16, 185, 129, 0.16);
 }
 
 .preview-stat div {
@@ -2493,7 +2494,7 @@ body.dashboard-page header.topbar .button-secondary:hover {
   align-items: center;
   gap: 9px;
   padding-top: 16px;
-  border-top: 1px solid rgba(255,255,255,0.12);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
   color: #c5d3e3;
   font-size: 11px;
 }
@@ -2503,7 +2504,7 @@ body.dashboard-page header.topbar .button-secondary:hover {
   height: 7px;
   border-radius: 50%;
   background: #50d49b;
-  box-shadow: 0 0 10px rgba(80,212,155,0.5);
+  box-shadow: 0 0 10px rgba(80, 212, 155, 0.5);
 }
 
 .auth-brand-footer {
@@ -2596,7 +2597,7 @@ body.dashboard-page header.topbar .button-secondary:hover {
 .auth-field input:focus {
   border-color: #4389dc;
   background: #fff;
-  box-shadow: 0 0 0 4px rgba(59,130,246,0.10);
+  box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.10);
 }
 
 .auth-field-help {
@@ -2617,7 +2618,7 @@ body.dashboard-page header.topbar .button-secondary:hover {
   border-radius: 10px;
   color: #fff;
   background: linear-gradient(110deg, #2875cf, #195cae);
-  box-shadow: 0 9px 20px rgba(37,99,176,0.20);
+  box-shadow: 0 9px 20px rgba(37, 99, 176, 0.20);
   font-size: 14px;
   font-weight: 750;
   cursor: pointer;
@@ -2631,12 +2632,12 @@ body.dashboard-page header.topbar .button-secondary:hover {
 
 .auth-submit:hover {
   transform: translateY(-2px);
-  box-shadow: 0 13px 25px rgba(37,99,176,0.27);
+  box-shadow: 0 13px 25px rgba(37, 99, 176, 0.27);
 }
 
 .auth-submit:focus-visible,
 .auth-create-account:focus-visible {
-  outline: 3px solid rgba(59,130,246,0.35);
+  outline: 3px solid rgba(59, 130, 246, 0.35);
   outline-offset: 3px;
 }
 
@@ -2724,7 +2725,7 @@ body.dashboard-page header.topbar .button-secondary:hover {
   line-height: 1.5;
 }
 
-.auth-error > span {
+.auth-error>span {
   display: flex;
   flex: 0 0 20px;
   align-items: center;
@@ -2751,16 +2752,16 @@ body.dashboard-page header.topbar .button-secondary:hover {
   gap: 17px;
 }
 
-.auth-benefit > span {
+.auth-benefit>span {
   display: flex;
   flex: 0 0 38px;
   align-items: center;
   justify-content: center;
   height: 38px;
-  border: 1px solid rgba(255,255,255,0.18);
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 10px;
   color: #9dc9ff;
-  background: rgba(255,255,255,0.08);
+  background: rgba(255, 255, 255, 0.08);
   font-size: 11px;
   font-weight: 800;
 }
@@ -2812,7 +2813,7 @@ body.dashboard-page header.topbar .button-secondary:hover {
     padding: 28px 25px 32px;
   }
 
-  .auth-brand-panel > .auth-brand {
+  .auth-brand-panel>.auth-brand {
     display: none;
   }
 
@@ -2826,7 +2827,7 @@ body.dashboard-page header.topbar .button-secondary:hover {
     letter-spacing: -1.4px;
   }
 
-  .auth-brand-content > p {
+  .auth-brand-content>p {
     margin-bottom: 0;
     font-size: 13px;
   }
@@ -2880,6 +2881,7 @@ body.dashboard-page header.topbar .button-secondary:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .auth-modern *,
   .auth-modern *::before,
   .auth-modern *::after {
@@ -2910,4 +2912,36 @@ body.auth-modern .auth-layout {
   min-height: 100vh;
   min-height: 100dvh;
   margin: 0;
+}
+
+/* Inventory error alert */
+.error-message {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 16px 20px;
+  background-color: #fef2f2;
+  border: 1px solid #dc2626;
+  border-left: 5px solid #dc2626;
+  border-radius: 8px;
+  color: #991b1b;
+}
+
+.error-message .error-icon {
+  font-size: 22px;
+  font-weight: bold;
+  color: #dc2626;
+}
+
+.error-message strong {
+  display: block;
+  margin-bottom: 5px;
+  color: #b91c1c;
+}
+
+.error-message p {
+  margin: 0;
+  color: #991b1b;
+  line-height: 1.5;
 }

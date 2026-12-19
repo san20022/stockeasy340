@@ -28,9 +28,9 @@ app.set("views", "./views");
 app.use(express.urlencoded({ extended: true }));
 app.use(express.json());
 
-// Request logging
+// Request logging without query strings or sensitive information
 app.use((req, res, next) => {
-  console.log("REQUEST RECEIVED:", req.method, req.url);
+  console.log(`REQUEST: ${req.method} ${req.path}`);
   next();
 });
 
@@ -49,7 +49,7 @@ app.use(
     store: new PgSession({
       pool,
       tableName: "session",
-      createTableIfMissing: false,
+      createTableIfMissing: true,
       errorLog: console.error
     }),
     secret: process.env.SESSION_SECRET,
@@ -63,18 +63,6 @@ app.use(
     }
   })
 );
-
-// Session diagnostic logging
-app.use((req, res, next) => {
-  console.log("SESSION CHECK:", {
-    path: req.path,
-    sessionID: req.sessionID,
-    authenticated: Boolean(req.session?.user),
-    user: req.session?.user?.email || null
-  });
-
-  next();
-});
 
 // Home
 app.get("/", (req, res) => {
@@ -105,19 +93,24 @@ app.use("/requests", requestRoutes);
 
 // 404 handler
 app.use((req, res) => {
-  console.log("PAGE NOT FOUND:", req.method, req.url);
+  console.warn(`PAGE NOT FOUND: ${req.method} ${req.path}`);
+
   res.status(404).send("Page not found.");
 });
 
 // Global error handler
 app.use((error, req, res, next) => {
-  console.error("APPLICATION ERROR:", error);
+  console.error("APPLICATION ERROR:", {
+    method: req.method,
+    path: req.path,
+    message: error.message
+  });
 
   if (res.headersSent) {
     return next(error);
   }
 
-  res.status(500).send("Something went wrong. Check application logs.");
+  res.status(500).send("Something went wrong. Please try again later.");
 });
 
 // Start server
