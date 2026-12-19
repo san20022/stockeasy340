@@ -76,7 +76,6 @@ export async function getCustomerRequests(customerId) {
   return result.rows;
 }
 
-// Get all requests, including their requested products and quantities.
 export async function getAllRequests() {
   const result = await pool.query(
     `SELECT
@@ -122,6 +121,11 @@ export async function updateRequestStatus(id, status, userId) {
     }
 
     const oldStatus = current.rows[0].status;
+
+    if (oldStatus === status) {
+      await client.query("COMMIT");
+      return current.rows[0];
+    }
 
     if (oldStatus === "completed" && status !== "completed") {
       throw new Error("Completed requests cannot be reopened.");
@@ -189,7 +193,7 @@ export async function assignRequest(id, employeeId, assignedBy) {
     await client.query("BEGIN");
 
     const employee = await client.query(
-      "SELECT id FROM users WHERE id = $1 AND role = 'employee'",
+      "SELECT id, full_name FROM users WHERE id = $1 AND role = 'employee'",
       [employeeId]
     );
 
@@ -198,7 +202,10 @@ export async function assignRequest(id, employeeId, assignedBy) {
     }
 
     const request = await client.query(
-      "SELECT id, status FROM requests WHERE id = $1 FOR UPDATE",
+      `SELECT id, status, assigned_to
+       FROM requests
+       WHERE id = $1
+       FOR UPDATE`,
       [id]
     );
 
@@ -208,6 +215,11 @@ export async function assignRequest(id, employeeId, assignedBy) {
 
     if (request.rows[0].status === "completed") {
       throw new Error("Completed requests cannot be reassigned.");
+    }
+
+    if (Number(request.rows[0].assigned_to) === Number(employeeId)) {
+      await client.query("COMMIT");
+      return request.rows[0];
     }
 
     await client.query(
@@ -231,6 +243,12 @@ export async function assignRequest(id, employeeId, assignedBy) {
     );
 
     await client.query("COMMIT");
+
+    return {
+      ...request.rows[0],
+      assigned_to: employeeId,
+      assigned_employee_name: employee.rows[0].full_name
+    };
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;
@@ -239,7 +257,6 @@ export async function assignRequest(id, employeeId, assignedBy) {
   }
 }
 
-// Get a customer request and its products for editing.
 export async function getRequestForEdit(requestId, customerId) {
   const result = await pool.query(
     `SELECT
@@ -281,7 +298,6 @@ export async function getRequestForEdit(requestId, customerId) {
   };
 }
 
-// Update a customer's request using a database transaction.
 export async function updateCustomerRequest(
   requestId,
   customerId,
@@ -383,7 +399,6 @@ export async function updateCustomerRequest(
   }
 }
 
-// Cancel a customer's own submitted request.
 export async function cancelCustomerRequest(requestId, customerId) {
   const client = await pool.connect();
 
@@ -442,7 +457,21 @@ export async function cancelCustomerRequest(requestId, customerId) {
 
 export async function getRequestHistory(requestId) {
   const result = await pool.query(
-    `SELECT h.*, u.full_name AS changed_by_name
+    `SELECT
+       h.*,
+       u.full_name AS changed_by_name,
+       CASE
+         WHEN h.notes LIKE 'Request assigned to employee #%'
+         THEN (
+           SELECT assigned_employee.full_name
+           FROM users assigned_employee
+           WHERE assigned_employee.id =
+             CAST(
+               SUBSTRING(h.notes FROM '#([0-9]+)') AS INTEGER
+             )
+         )
+         ELSE NULL
+       END AS assigned_employee_name
      FROM request_history h
      LEFT JOIN users u ON h.changed_by = u.id
      WHERE h.request_id = $1
