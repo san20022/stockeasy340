@@ -10,273 +10,242 @@
 
 <body class="dashboard-page">
 
-  <header class="topbar">
-    <a href="/dashboard" class="brand">StockEasy</a>
+  <%- include("../partials/header", { user, currentPage: user && ["admin", "employee" ].includes(user.role)
+    ? "manage-requests" : "requests" }) %>
 
-    <nav class="main-nav">
-      <a href="/dashboard">Dashboard</a>
-      <a href="/products">Inventory</a>
+    <main class="dashboard-container">
 
-      <% if (user && ["admin", "employee" ].includes(user.role)) { %>
-        <a href="/requests/manage">Manage Requests</a>
-        <% } else { %>
-          <a href="/requests">My Requests</a>
-          <a href="/requests/new">New Request</a>
-          <% } %>
-
-            <% if (user && user.role==="admin" ) { %>
-              <a href="/admin/categories">Categories</a>
-              <a href="/admin/users">Users</a>
-              <% } %>
-    </nav>
-
-    <div class="user-menu">
-      <span>
-        <%= user.full_name %>
-      </span>
-      <span class="role-label">
-        <%= user.role %>
-      </span>
-
-      <form action="/logout" method="POST">
-        <button type="submit" class="button-secondary">Logout</button>
-      </form>
-    </div>
-  </header>
-
-  <main class="dashboard-container">
-
-    <section class="request-heading">
-      <div>
-        <p class="eyebrow">STOCKEASY MANAGEMENT</p>
-        <h1>Request History</h1>
-        <p class="page-description">
-          Review all recorded changes for request #<%= requestId %>.
-        </p>
-      </div>
-
-      <span class="request-reference">
-        Request #<%= requestId %>
-      </span>
-    </section>
-
-    <section class="request-panel history-panel">
-
-      <div class="request-panel-heading">
+      <section class="request-heading">
         <div>
-          <h2>Activity Timeline</h2>
-          <p>A record of request activity and status changes.</p>
-        </div>
-
-        <span class="product-count">
-          <%= history.length %> activities
-        </span>
-      </div>
-
-      <% if (history.length===0) { %>
-
-        <div class="empty-state">
-          <h3>No history available</h3>
-          <p>
-            There are currently no recorded activities for this request.
+          <p class="eyebrow">STOCKEASY MANAGEMENT</p>
+          <h1>Request History</h1>
+          <p class="page-description">
+            Review all recorded changes for request #<%= requestId %>.
           </p>
         </div>
 
-        <% } else { %>
+        <span class="request-reference">
+          Request #<%= requestId %>
+        </span>
+      </section>
 
-          <div class="history-timeline">
+      <section class="request-panel history-panel">
 
-            <% history.forEach((entry, index)=> {
-              const notes = entry.notes || "";
+        <div class="request-panel-heading">
+          <div>
+            <h2>Activity Timeline</h2>
+            <p>A record of request activity and status changes.</p>
+          </div>
 
-              const isCreated = notes === "Request created";
+          <span class="product-count">
+            <%= history.length %> activities
+          </span>
+        </div>
 
-              const isAssigned = notes.startsWith(
-              "Request assigned to employee #"
-              );
+        <% if (history.length===0) { %>
 
-              const isEdited = notes.includes(
-              "Customer updated request details."
-              );
+          <div class="empty-state">
+            <h3>No history available</h3>
+            <p>
+              There are currently no recorded activities for this request.
+            </p>
+          </div>
 
-              const isCancelled = entry.new_status === "cancelled";
+          <% } else { %>
 
-              const isStatusUnchanged =
-              !isCreated &&
-              !isAssigned &&
-              !isEdited &&
-              !isCancelled &&
-              entry.old_status &&
-              entry.new_status &&
-              entry.old_status === entry.new_status;
+            <div class="history-timeline">
 
-              let eventTitle = "Request status updated";
-              let eventType = "Status update";
+              <% history.forEach((entry, index)=> {
+                const notes = entry.notes || "";
 
-              if (isCreated) {
-              eventTitle = "Request created";
-              eventType = "Creation";
-              } else if (isAssigned) {
-              eventTitle = "Request assigned";
-              eventType = "Assignment";
-              } else if (isEdited) {
-              eventTitle = "Request details updated";
-              eventType = "Modification";
-              } else if (isCancelled) {
-              eventTitle = "Request cancelled";
-              eventType = "Cancellation";
-              } else if (isStatusUnchanged) {
-              eventTitle = "Status unchanged";
-              eventType = "No status change";
-              }
-              %>
+                const isCreated = notes === "Request created";
 
-              <article class="history-entry">
+                const isAssigned = notes.startsWith(
+                "Request assigned to employee #"
+                );
 
-                <div class="timeline-marker">
-                  <span></span>
-                </div>
+                const isEdited = notes.includes(
+                "Customer updated request details."
+                );
 
-                <div class="history-entry-content">
+                const isCancelled = entry.new_status === "cancelled";
 
-                  <div class="history-entry-header">
-                    <div>
-                      <span class="history-event-number">
-                        ACTIVITY <%= index + 1 %>
-                      </span>
+                const isStatusUnchanged =
+                !isCreated &&
+                !isAssigned &&
+                !isEdited &&
+                !isCancelled &&
+                entry.old_status &&
+                entry.new_status &&
+                entry.old_status === entry.new_status;
 
-                      <h3>
-                        <%= eventTitle %>
-                      </h3>
-                    </div>
+                let eventTitle = "Request status updated";
+                let eventType = "Status update";
 
-                    <time class="history-date">
-                      <%= new Date(entry.changed_at).toLocaleString() %>
-                    </time>
+                if (isCreated) {
+                eventTitle = "Request created";
+                eventType = "Creation";
+                } else if (isAssigned) {
+                eventTitle = "Request assigned";
+                eventType = "Assignment";
+                } else if (isEdited) {
+                eventTitle = "Request details updated";
+                eventType = "Modification";
+                } else if (isCancelled) {
+                eventTitle = "Request cancelled";
+                eventType = "Cancellation";
+                } else if (isStatusUnchanged) {
+                eventTitle = "Status unchanged";
+                eventType = "No status change";
+                }
+                %>
+
+                <article class="history-entry">
+
+                  <div class="timeline-marker">
+                    <span></span>
                   </div>
 
-                  <% if (isAssigned) { %>
+                  <div class="history-entry-content">
 
-                    <div class="history-status-change">
-                      <div class="history-status-block">
-                        <span class="history-label">
-                          Assigned employee
+                    <div class="history-entry-header">
+                      <div>
+                        <span class="history-event-number">
+                          ACTIVITY <%= index + 1 %>
                         </span>
 
-                        <strong>
-                          <%= entry.assigned_employee_name || notes.replace( "Request assigned to employee #"
-                            , "Employee #" ) %>
-                        </strong>
+                        <h3>
+                          <%= eventTitle %>
+                        </h3>
                       </div>
+
+                      <time class="history-date">
+                        <%= new Date(entry.changed_at).toLocaleString() %>
+                      </time>
                     </div>
 
-                    <% } else if (isCreated) { %>
+                    <% if (isAssigned) { %>
 
                       <div class="history-status-change">
                         <div class="history-status-block">
-                          <span class="history-label">Initial status</span>
-                          <span class="request-status status-submitted">
-                            Submitted
+                          <span class="history-label">
+                            Assigned employee
                           </span>
+
+                          <strong>
+                            <%= entry.assigned_employee_name || notes.replace( "Request assigned to employee #"
+                              , "Employee #" ) %>
+                          </strong>
                         </div>
                       </div>
 
-                      <% } else if (isEdited) { %>
+                      <% } else if (isCreated) { %>
 
                         <div class="history-status-change">
-                          <p>
-                            Customer updated the requested products or details.
-                          </p>
+                          <div class="history-status-block">
+                            <span class="history-label">Initial status</span>
+                            <span class="request-status status-submitted">
+                              Submitted
+                            </span>
+                          </div>
                         </div>
 
-                        <% } else if (isStatusUnchanged) { %>
+                        <% } else if (isEdited) { %>
 
                           <div class="history-status-change">
-                            <div class="history-status-block">
-                              <span class="history-label">Status remained</span>
-                              <span class="request-status status-<%= entry.new_status %>">
-                                <%= entry.new_status.replace("_", " " ) %>
-                              </span>
-                            </div>
+                            <p>
+                              Customer updated the requested products or details.
+                            </p>
                           </div>
 
-                          <% } else { %>
+                          <% } else if (isStatusUnchanged) { %>
 
                             <div class="history-status-change">
+                              <div class="history-status-block">
+                                <span class="history-label">Status remained</span>
+                                <span class="request-status status-<%= entry.new_status %>">
+                                  <%= entry.new_status.replace("_", " " ) %>
+                                </span>
+                              </div>
+                            </div>
 
-                              <% if (entry.old_status) { %>
-                                <div class="history-status-block">
-                                  <span class="history-label">Previous status</span>
-                                  <span class="request-status status-<%= entry.old_status %>">
-                                    <%= entry.old_status.replace("_", " " ) %>
-                                  </span>
-                                </div>
+                            <% } else { %>
 
-                                <span class="history-arrow">→</span>
-                                <% } %>
+                              <div class="history-status-change">
 
+                                <% if (entry.old_status) { %>
                                   <div class="history-status-block">
-                                    <span class="history-label">New status</span>
-                                    <span class="request-status status-<%= entry.new_status %>">
-                                      <%= entry.new_status.replace("_", " " ) %>
+                                    <span class="history-label">Previous status</span>
+                                    <span class="request-status status-<%= entry.old_status %>">
+                                      <%= entry.old_status.replace("_", " " ) %>
                                     </span>
                                   </div>
 
-                            </div>
-
-                            <% } %>
-
-                              <div class="history-meta">
-
-                                <div>
-                                  <span class="history-label">Activity type</span>
-                                  <strong>
-                                    <%= eventType %>
-                                  </strong>
-                                </div>
-
-                                <div>
-                                  <span class="history-label">Changed by</span>
-                                  <strong>
-                                    <%= entry.changed_by_name || "System" %>
-                                  </strong>
-                                </div>
-
-                                <% if (notes && !isCreated && !isAssigned && !isEdited) { %>
-                                  <div class="history-notes">
-                                    <span class="history-label">Notes</span>
-                                    <p>
-                                      <%= notes %>
-                                    </p>
-                                  </div>
+                                  <span class="history-arrow">→</span>
                                   <% } %>
+
+                                    <div class="history-status-block">
+                                      <span class="history-label">New status</span>
+                                      <span class="request-status status-<%= entry.new_status %>">
+                                        <%= entry.new_status.replace("_", " " ) %>
+                                      </span>
+                                    </div>
 
                               </div>
 
-                </div>
-              </article>
+                              <% } %>
 
-              <% }) %>
+                                <div class="history-meta">
 
-          </div>
+                                  <div>
+                                    <span class="history-label">Activity type</span>
+                                    <strong>
+                                      <%= eventType %>
+                                    </strong>
+                                  </div>
 
-          <% } %>
+                                  <div>
+                                    <span class="history-label">Changed by</span>
+                                    <strong>
+                                      <%= entry.changed_by_name || "System" %>
+                                    </strong>
+                                  </div>
 
-            <div class="history-footer">
-              <% if (user && ["admin", "employee" ].includes(user.role)) { %>
-                <a href="/requests/manage" class="button-secondary-light">
-                  Back to Manage Requests
-                </a>
-                <% } else { %>
-                  <a href="/requests" class="button-secondary-light">
-                    Back to My Requests
-                  </a>
-                  <% } %>
+                                  <% if (notes && !isCreated && !isAssigned && !isEdited) { %>
+                                    <div class="history-notes">
+                                      <span class="history-label">Notes</span>
+                                      <p>
+                                        <%= notes %>
+                                      </p>
+                                    </div>
+                                    <% } %>
+
+                                </div>
+
+                  </div>
+                </article>
+
+                <% }) %>
+
             </div>
 
-    </section>
+            <% } %>
 
-  </main>
+              <div class="history-footer">
+                <% if (user && ["admin", "employee" ].includes(user.role)) { %>
+                  <a href="/requests/manage" class="button-secondary-light">
+                    Back to Manage Requests
+                  </a>
+                  <% } else { %>
+                    <a href="/requests" class="button-secondary-light">
+                      Back to My Requests
+                    </a>
+                    <% } %>
+              </div>
+
+      </section>
+
+    </main>
 
 </body>
 

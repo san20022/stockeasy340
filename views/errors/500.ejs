@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>500 | Server Error - StockEasy</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body class="dashboard-page">
+
+    <main class="dashboard-container">
+        <section class="request-panel"
+            style="max-width: 700px; margin: 100px auto; text-align: center; padding: 50px 30px;">
+
+            <p class="eyebrow">STOCKEASY</p>
+
+            <h1 style="font-size: 80px; margin: 10px 0; color: #dc2626;">
+                500
+            </h1>
+
+            <h2>Something Went Wrong</h2>
+
+            <p class="page-description">
+                An unexpected server error occurred. Please try again later.
+            </p>
+
+            <div style="margin-top: 30px;">
+                <a href="<%= user ? '/dashboard' : '/login' %>" class="primary-action">
+                    Return to StockEasy
+                </a>
+            </div>
+
+        </section>
+    </main>
+
+</body>
+
+</html>

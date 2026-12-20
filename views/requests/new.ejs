@@ -10,153 +10,129 @@
 
 <body class="dashboard-page">
 
-  <header class="topbar">
-    <a href="/dashboard" class="brand">StockEasy</a>
+  <%- include("../partials/header", { user, currentPage: "new-request" }) %>
 
-    <nav class="main-nav">
-      <a href="/dashboard">Dashboard</a>
-      <a href="/products">Inventory</a>
-      <a href="/requests">My Requests</a>
-      <a href="/requests/new" class="active">New Request</a>
-    </nav>
+    <main class="dashboard-container">
 
-    <div class="user-menu">
-      <span>
-        <%= user.full_name %>
-      </span>
-      <span class="role-label">
-        <%= user.role %>
-      </span>
+      <section class="request-heading">
+        <div>
+          <p class="eyebrow">CUSTOMER PORTAL</p>
+          <h1>Create Product Request</h1>
+          <p class="page-description">
+            Select an available product and submit your request.
+          </p>
+        </div>
+      </section>
 
-      <form action="/logout" method="POST">
-        <button type="submit" class="button-secondary">
-          Logout
-        </button>
-      </form>
-    </div>
-  </header>
+      <section class="new-request-layout">
 
-  <main class="dashboard-container">
+        <div class="request-form-panel">
 
-    <section class="request-heading">
-      <div>
-        <p class="eyebrow">CUSTOMER PORTAL</p>
-        <h1>Create Product Request</h1>
-        <p class="page-description">
-          Select an available product and submit your request.
-        </p>
-      </div>
-    </section>
-
-    <section class="new-request-layout">
-
-      <div class="request-form-panel">
-
-        <div class="request-panel-heading">
-          <div>
-            <h2>Request Information</h2>
-            <p>Complete the information below.</p>
+          <div class="request-panel-heading">
+            <div>
+              <h2>Request Information</h2>
+              <p>Complete the information below.</p>
+            </div>
           </div>
+
+          <% if (error) { %>
+            <div class="error request-error" role="alert">
+              <%= error %>
+            </div>
+            <% } %>
+
+              <% if (products.length===0) { %>
+
+                <div class="empty-state">
+                  <h3>No products available</h3>
+                  <p>
+                    There are currently no products available to request.
+                    Please check again later.
+                  </p>
+
+                  <a href="/products" class="primary-action">
+                    View Inventory
+                  </a>
+                </div>
+
+                <% } else { %>
+
+                  <form action="/requests" method="POST" class="new-request-form">
+
+                    <label for="product_id">Select Product</label>
+
+                    <select id="product_id" name="product_id" required>
+                      <option value="">Choose a product</option>
+
+                      <% products.forEach(product=> { %>
+                        <option value="<%= product.id %>">
+                          <%= product.name %> — Available: <%= product.quantity %>
+                        </option>
+                        <% }) %>
+
+                    </select>
+
+                    <p class="form-help">
+                      Only products with available inventory can be requested.
+                    </p>
+
+                    <label for="quantity">Requested Quantity</label>
+
+                    <input id="quantity" type="number" name="quantity" min="1" step="1" required
+                      placeholder="Enter quantity">
+
+                    <label for="notes">Additional Notes</label>
+
+                    <textarea id="notes" name="notes" rows="5" maxlength="1000"
+                      placeholder="Add any additional information about your request..."></textarea>
+
+                    <p class="form-help">
+                      Optional: Include any details that may help process your request.
+                    </p>
+
+                    <div class="request-form-actions">
+                      <button type="submit" class="primary-action">
+                        Submit Request
+                      </button>
+
+                      <a href="/requests" class="cancel-link">
+                        Cancel
+                      </a>
+                    </div>
+
+                  </form>
+
+                  <% } %>
+
         </div>
 
-        <% if (error) { %>
-          <div class="error request-error" role="alert">
-            <%= error %>
-          </div>
-          <% } %>
+        <aside class="request-information-card">
+          <div class="information-icon">i</div>
 
-            <% if (products.length===0) { %>
+          <h3>Before submitting</h3>
 
-              <div class="empty-state">
-                <h3>No products available</h3>
-                <p>
-                  There are currently no products available to request.
-                  Please check again later.
-                </p>
+          <ul>
+            <li>Select the product you need.</li>
+            <li>Enter the quantity requested.</li>
+            <li>Make sure the quantity is available.</li>
+            <li>Add notes if additional information is needed.</li>
+          </ul>
 
-                <a href="/products" class="primary-action">
-                  View Inventory
-                </a>
-              </div>
+          <div class="information-divider"></div>
 
-              <% } else { %>
+          <p>
+            After submission, you can follow the progress of your request
+            from the My Requests page.
+          </p>
 
-                <form action="/requests" method="POST" class="new-request-form">
+          <a href="/requests" class="history-link">
+            View My Requests
+          </a>
+        </aside>
 
-                  <label for="product_id">Select Product</label>
+      </section>
 
-                  <select id="product_id" name="product_id" required>
-                    <option value="">Choose a product</option>
-
-                    <% products.forEach(product=> { %>
-                      <option value="<%= product.id %>">
-                        <%= product.name %> — Available: <%= product.quantity %>
-                      </option>
-                      <% }) %>
-
-                  </select>
-
-                  <p class="form-help">
-                    Only products with available inventory can be requested.
-                  </p>
-
-                  <label for="quantity">Requested Quantity</label>
-
-                  <input id="quantity" type="number" name="quantity" min="1" step="1" required
-                    placeholder="Enter quantity">
-
-                  <label for="notes">Additional Notes</label>
-
-                  <textarea id="notes" name="notes" rows="5" maxlength="1000"
-                    placeholder="Add any additional information about your request..."></textarea>
-
-                  <p class="form-help">
-                    Optional: Include any details that may help process your request.
-                  </p>
-
-                  <div class="request-form-actions">
-                    <button type="submit" class="primary-action">
-                      Submit Request
-                    </button>
-
-                    <a href="/requests" class="cancel-link">
-                      Cancel
-                    </a>
-                  </div>
-
-                </form>
-
-                <% } %>
-
-      </div>
-
-      <aside class="request-information-card">
-        <div class="information-icon">i</div>
-
-        <h3>Before submitting</h3>
-
-        <ul>
-          <li>Select the product you need.</li>
-          <li>Enter the quantity requested.</li>
-          <li>Make sure the quantity is available.</li>
-          <li>Add notes if additional information is needed.</li>
-        </ul>
-
-        <div class="information-divider"></div>
-
-        <p>
-          After submission, you can follow the progress of your request
-          from the My Requests page.
-        </p>
-
-        <a href="/requests" class="history-link">
-          View My Requests
-        </a>
-      </aside>
-
-    </section>
-
-  </main>
+    </main>
 
 </body>
 

@@ -95,7 +95,9 @@ app.use("/requests", requestRoutes);
 app.use((req, res) => {
   console.warn(`PAGE NOT FOUND: ${req.method} ${req.path}`);
 
-  res.status(404).send("Page not found.");
+  res.status(404).render("errors/404", {
+    user: req.session?.user || null
+  });
 });
 
 // Global error handler
@@ -110,7 +112,9 @@ app.use((error, req, res, next) => {
     return next(error);
   }
 
-  res.status(500).send("Something went wrong. Please try again later.");
+  res.status(500).render("errors/500", {
+    user: req.session?.user || null
+  });
 });
 
 // Start server

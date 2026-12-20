@@ -65,10 +65,26 @@ export async function createRequest(customerId, items, notes) {
 
 export async function getCustomerRequests(customerId) {
   const result = await pool.query(
-    `SELECT r.*, u.full_name AS assigned_name
+    `SELECT
+       r.*,
+       u.full_name AS assigned_name,
+       COALESCE(
+         JSON_AGG(
+           JSON_BUILD_OBJECT(
+             'product_id', p.id,
+             'product_name', p.name,
+             'quantity', ri.quantity,
+             'unit_price', ri.unit_price
+           )
+         ) FILTER (WHERE ri.product_id IS NOT NULL),
+         '[]'
+       ) AS requested_products
      FROM requests r
      LEFT JOIN users u ON r.assigned_to = u.id
+     LEFT JOIN request_items ri ON r.id = ri.request_id
+     LEFT JOIN products p ON ri.product_id = p.id
      WHERE r.customer_id = $1
+     GROUP BY r.id, u.full_name
      ORDER BY r.created_at DESC`,
     [customerId]
   );

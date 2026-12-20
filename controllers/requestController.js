@@ -224,7 +224,8 @@ export async function showAllRequests(req, res, next) {
       requests,
       employees,
       user: req.session.user,
-      stats: getRequestStats(requests)
+      stats: getRequestStats(requests),
+      error: req.query.error || null
     });
   } catch (error) {
     next(error);
@@ -263,7 +264,9 @@ export async function changeRequestStatus(req, res, next) {
     const status = req.body.status;
 
     if (!allowed.includes(status)) {
-      return res.status(400).send("Invalid request status.");
+      return res.redirect(
+        "/requests/manage?error=Invalid%20request%20status."
+      );
     }
 
     await updateRequestStatus(
@@ -274,7 +277,13 @@ export async function changeRequestStatus(req, res, next) {
 
     res.redirect("/requests/manage");
   } catch (error) {
-    next(error);
+    console.error("REQUEST STATUS UPDATE ERROR:", error.message);
+
+    const message = encodeURIComponent(
+      error.message || "Unable to update request status."
+    );
+
+    res.redirect(`/requests/manage?error=${message}`);
   }
 }
 

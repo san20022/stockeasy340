@@ -1,0 +1,55 @@
+<header class="topbar">
+    <a href="/dashboard" class="brand">StockEasy</a>
+
+    <nav class="main-nav">
+        <a href="/dashboard" class="<%= currentPage === 'dashboard' ? 'active' : '' %>">
+            Dashboard
+        </a>
+
+        <a href="/products" class="<%= currentPage === 'products' ? 'active' : '' %>">
+            Inventory
+        </a>
+
+        <% if (user.role==="customer" ) { %>
+            <a href="/requests" class="<%= currentPage === 'requests' ? 'active' : '' %>">
+                My Requests
+            </a>
+
+            <a href="/requests/new" class="<%= currentPage === 'new-request' ? 'active' : '' %>">
+                New Request
+            </a>
+            <% } %>
+
+                <% if (user.role==="admin" || user.role==="employee" ) { %>
+                    <a href="/requests/manage" class="<%= currentPage === 'manage-requests' ? 'active' : '' %>">
+                        Manage Requests
+                    </a>
+                    <% } %>
+
+                        <% if (user.role==="admin" ) { %>
+                            <a href="/admin/categories" class="<%= currentPage === 'categories' ? 'active' : '' %>">
+                                Categories
+                            </a>
+
+                            <a href="/admin/users" class="<%= currentPage === 'users' ? 'active' : '' %>">
+                                Users
+                            </a>
+                            <% } %>
+    </nav>
+
+    <div class="user-menu">
+        <span>
+            <%= user.full_name %>
+        </span>
+
+        <span class="role-label">
+            <%= user.role %>
+        </span>
+
+        <form action="/logout" method="POST">
+            <button type="submit" class="button-secondary">
+                Logout
+            </button>
+        </form>
+    </div>
+</header>
