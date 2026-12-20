@@ -22,9 +22,9 @@ const ALLOWED_STATUSES = [
   "cancelled"
 ];
 
-function getRequestStats(requests) {
+function getRequestStats(requests, total = requests.length) {
   return {
-    total: requests.length,
+    total,
     submitted: requests.filter(r => r.status === "submitted").length,
     inProgress: requests.filter(r => r.status === "in_progress").length,
     completed: requests.filter(r => r.status === "completed").length,
@@ -32,6 +32,7 @@ function getRequestStats(requests) {
   };
 }
 
+// Parse multiple products and combine duplicate product IDs.
 function parseRequestItems(body) {
   const productIds = Array.isArray(body?.product_id)
     ? body.product_id
@@ -50,25 +51,35 @@ function parseRequestItems(body) {
     return null;
   }
 
-  const items = productIds.map((id, index) => ({
-    product_id: Number(id),
-    quantity: Number(quantities[index])
+  const combinedItems = new Map();
+
+  for (let index = 0; index < productIds.length; index++) {
+    const productId = Number(productIds[index]);
+    const quantity = Number(quantities[index]);
+
+    if (
+      !Number.isSafeInteger(productId) ||
+      productId <= 0 ||
+      !Number.isSafeInteger(quantity) ||
+      quantity <= 0
+    ) {
+      return null;
+    }
+
+    const currentQuantity = combinedItems.get(productId) || 0;
+    const totalQuantity = currentQuantity + quantity;
+
+    if (!Number.isSafeInteger(totalQuantity)) {
+      return null;
+    }
+
+    combinedItems.set(productId, totalQuantity);
+  }
+
+  return Array.from(combinedItems, ([product_id, quantity]) => ({
+    product_id,
+    quantity
   }));
-
-  const valid = items.every(item =>
-    Number.isSafeInteger(item.product_id) &&
-    item.product_id > 0 &&
-    Number.isSafeInteger(item.quantity) &&
-    item.quantity > 0
-  );
-
-  const uniqueProducts = new Set(
-    items.map(item => item.product_id)
-  );
-
-  return valid && uniqueProducts.size === items.length
-    ? items
-    : null;
 }
 
 function validRequestId(id) {
@@ -82,13 +93,27 @@ function errorMessage(error, fallback) {
     : fallback;
 }
 
+// Display the new request form with an optional preselected product.
 export async function showNewRequest(req, res, next) {
   try {
     const products = await getAvailableProducts();
 
+    const requestedProductId = Number(req.query.productId);
+
+    const selectedProductId =
+      req.query.productId &&
+        Number.isSafeInteger(requestedProductId) &&
+        requestedProductId > 0 &&
+        products.some(product =>
+          Number(product.id) === requestedProductId
+        )
+        ? requestedProductId
+        : null;
+
     return res.render("requests/new", {
       user: req.session.user,
       products,
+      selectedProductId,
       error: null
     });
   } catch (error) {
@@ -103,10 +128,15 @@ export async function submitRequest(req, res, next) {
     if (!items) {
       const products = await getAvailableProducts();
 
+      const submittedProductId = Array.isArray(req.body?.product_id)
+        ? req.body.product_id[0]
+        : req.body?.product_id;
+
       return res.status(400).render("requests/new", {
         user: req.session.user,
         products,
-        error: "Select valid products and quantities. Each product can only be selected once."
+        selectedProductId: Number(submittedProductId) || null,
+        error: "Select valid products and quantities."
       });
     }
 
@@ -125,9 +155,14 @@ export async function submitRequest(req, res, next) {
       try {
         const products = await getAvailableProducts();
 
+        const submittedProductId = Array.isArray(req.body?.product_id)
+          ? req.body.product_id[0]
+          : req.body?.product_id;
+
         return res.status(400).render("requests/new", {
           user: req.session.user,
           products,
+          selectedProductId: Number(submittedProductId) || null,
           error: error.message
         });
       } catch (renderError) {
@@ -203,7 +238,7 @@ export async function editCustomerRequest(req, res, next) {
 
     if (!items) {
       return res.status(400).send(
-        "Select valid products and quantities. Each product can only be selected once."
+        "Select valid products and quantities."
       );
     }
 
@@ -298,16 +333,38 @@ export async function deleteCustomerRequestAction(req, res, next) {
   }
 }
 
+// Display all requests with status filtering and pagination.
 export async function showAllRequests(req, res, next) {
   try {
-    const requests = await getAllRequests();
-    const employees = await getEmployees();
+    const requestedStatus = req.query.status || "";
+
+    const status = ALLOWED_STATUSES.includes(requestedStatus)
+      ? requestedStatus
+      : "";
+
+    const requestedPage = Number(req.query.page);
+
+    const page =
+      Number.isSafeInteger(requestedPage) && requestedPage > 0
+        ? requestedPage
+        : 1;
+
+    const [result, employees] = await Promise.all([
+      getAllRequests({ status, page }),
+      getEmployees()
+    ]);
+
+    const requests = result.requests;
 
     return res.render("requests/admin", {
       requests,
       employees,
       user: req.session.user,
-      stats: getRequestStats(requests),
+      stats: getRequestStats(requests, result.total),
+      selectedStatus: status,
+      currentPage: result.page,
+      totalPages: result.totalPages,
+      totalRequests: result.total,
       error: req.query.error || null
     });
   } catch (error) {

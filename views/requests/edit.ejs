@@ -20,7 +20,7 @@
                     <h1>Edit Product Request #<%= request.id %>
                     </h1>
                     <p class="page-description">
-                        Update the product, quantity, or notes for your request.
+                        Update the products, quantities, or notes for your request.
                     </p>
                 </div>
             </section>
@@ -44,83 +44,163 @@
 
                             <% if (request.items && request.items.length> 0) { %>
 
-                                <% const currentItem=request.items[0]; %>
+                                <form action="/requests/<%= request.id %>/edit" method="POST" class="new-request-form"
+                                    id="edit-request-form">
 
-                                    <form action="/requests/<%= request.id %>/edit" method="POST"
-                                        class="new-request-form">
+                                    <div id="request-items">
 
-                                        <label for="product_id">Select Product</label>
+                                        <% request.items.forEach((item, index)=> { %>
 
-                                        <select id="product_id" name="product_id" required>
+                                            <div class="request-item-row">
 
-                                            <% if (!products.some(product=> Number(product.id) ===
-                                                Number(currentItem.product_id))) { %>
+                                                <label>
+                                                    Select Product
 
-                                                <option value="<%= currentItem.product_id %>" selected>
-                                                    <%= currentItem.product_name %> — No longer available
-                                                </option>
+                                                    <select name="product_id[]" required>
 
-                                                <% } %>
+                                                        <% if (!products.some(product=> Number(product.id) ===
+                                                            Number(item.product_id))) { %>
+                                                            <option value="<%= item.product_id %>" selected>
+                                                                <%= item.product_name %> — No longer available
+                                                            </option>
+                                                            <% } %>
 
-                                                    <% products.forEach(product=> { %>
+                                                                <% products.forEach(product=> { %>
+                                                                    <option value="<%= product.id %>"
+                                                                        data-available="<%= product.quantity %>"
+                                                                        <%=Number(product.id)===Number(item.product_id)
+                                                                        ? "selected" : "" %>>
+                                                                        <%= product.name %> — Available: <%=
+                                                                                product.quantity %>
+                                                                    </option>
+                                                                    <% }) %>
 
-                                                        <option value="<%= product.id %>"
-                                                            <%=Number(product.id)===Number(currentItem.product_id)
-                                                            ? "selected" : "" %>>
-                                                            <%= product.name %> — Available: <%= product.quantity %>
-                                                        </option>
+                                                    </select>
+                                                </label>
 
-                                                        <% }) %>
+                                                <label>
+                                                    Requested Quantity
 
-                                        </select>
+                                                    <input type="number" name="quantity[]" min="1" step="1" required
+                                                        value="<%= item.quantity %>">
+                                                </label>
 
-                                        <p class="form-help">
-                                            Products with available inventory are listed above.
-                                        </p>
+                                                <button type="button" class="cancel-link remove-request-item">
+                                                    Remove
+                                                </button>
 
-                                        <label for="quantity">Requested Quantity</label>
+                                            </div>
 
-                                        <input id="quantity" type="number" name="quantity" min="1" step="1" required
-                                            value="<%= currentItem.quantity %>">
+                                            <% }) %>
 
-                                        <p class="form-help">
-                                            Current requested quantity: <%= currentItem.quantity %>
-                                        </p>
+                                    </div>
 
-                                        <label for="notes">Additional Notes</label>
+                                    <button type="button" class="secondary-action" id="add-request-item">
+                                        + Add Another Product
+                                    </button>
 
-                                        <textarea id="notes" name="notes" rows="5" maxlength="2000"
-                                            placeholder="Add any additional information about your request..."><%= request.notes || "" %></textarea>
+                                    <p class="form-help">
+                                        You can add multiple products. If the same product is added more than once,
+                                        its quantities will be combined when the request is processed.
+                                    </p>
 
-                                        <p class="form-help">
-                                            Optional: Update any details that may help process your request.
-                                        </p>
+                                    <label for="notes">Additional Notes</label>
 
-                                        <div class="request-form-actions">
+                                    <textarea id="notes" name="notes" rows="5" maxlength="2000"
+                                        placeholder="Add any additional information about your request..."><%= request.notes || "" %></textarea>
 
-                                            <button type="submit" class="primary-action">
-                                                Save Changes
-                                            </button>
+                                    <p class="form-help">
+                                        Optional: Update any details that may help process your request.
+                                    </p>
 
-                                            <a href="/requests" class="cancel-link">
-                                                Cancel
-                                            </a>
+                                    <div class="request-form-actions">
 
-                                        </div>
+                                        <button type="submit" class="primary-action">
+                                            Save Changes
+                                        </button>
 
-                                    </form>
+                                        <a href="/requests" class="cancel-link">
+                                            Cancel
+                                        </a>
 
-                                    <% } else { %>
+                                    </div>
 
-                                        <div class="empty-state">
-                                            <h3>No products found</h3>
-                                            <p>This request does not contain any products to edit.</p>
-                                            <a href="/requests" class="primary-action">
-                                                Back to My Requests
-                                            </a>
-                                        </div>
+                                </form>
 
-                                        <% } %>
+                                <template id="request-item-template">
+                                    <div class="request-item-row">
+
+                                        <label>
+                                            Select Product
+
+                                            <select name="product_id[]" required>
+                                                <option value="">Choose a product</option>
+
+                                                <% products.forEach(product=> { %>
+                                                    <option value="<%= product.id %>"
+                                                        data-available="<%= product.quantity %>">
+                                                        <%= product.name %> — Available: <%= product.quantity %>
+                                                    </option>
+                                                    <% }) %>
+
+                                            </select>
+                                        </label>
+
+                                        <label>
+                                            Requested Quantity
+
+                                            <input type="number" name="quantity[]" min="1" step="1" required
+                                                placeholder="Enter quantity">
+                                        </label>
+
+                                        <button type="button" class="cancel-link remove-request-item">
+                                            Remove
+                                        </button>
+
+                                    </div>
+                                </template>
+
+                                <script>
+                                    const requestItems = document.getElementById("request-items");
+                                    const addRequestItemButton = document.getElementById("add-request-item");
+                                    const requestItemTemplate = document.getElementById("request-item-template");
+
+                                    function updateRemoveButtons() {
+                                        const rows = requestItems.querySelectorAll(".request-item-row");
+
+                                        rows.forEach((row) => {
+                                            const removeButton = row.querySelector(".remove-request-item");
+                                            removeButton.disabled = rows.length === 1;
+                                        });
+                                    }
+
+                                    addRequestItemButton.addEventListener("click", () => {
+                                        const newRow = requestItemTemplate.content.cloneNode(true);
+                                        requestItems.appendChild(newRow);
+                                        updateRemoveButtons();
+                                    });
+
+                                    requestItems.addEventListener("click", (event) => {
+                                        if (event.target.classList.contains("remove-request-item")) {
+                                            event.target.closest(".request-item-row").remove();
+                                            updateRemoveButtons();
+                                        }
+                                    });
+
+                                    updateRemoveButtons();
+                                </script>
+
+                                <% } else { %>
+
+                                    <div class="empty-state">
+                                        <h3>No products found</h3>
+                                        <p>This request does not contain any products to edit.</p>
+                                        <a href="/requests" class="primary-action">
+                                            Back to My Requests
+                                        </a>
+                                    </div>
+
+                                    <% } %>
 
                 </div>
 
@@ -131,9 +211,10 @@
                     <h3>Editing your request</h3>
 
                     <ul>
-                        <li>Review the selected product.</li>
-                        <li>Update the requested quantity.</li>
-                        <li>Make sure the new quantity is available.</li>
+                        <li>Review the selected products.</li>
+                        <li>Update the requested quantities.</li>
+                        <li>Add or remove products as needed.</li>
+                        <li>Make sure the requested quantities are available.</li>
                         <li>Update your notes if necessary.</li>
                     </ul>
 

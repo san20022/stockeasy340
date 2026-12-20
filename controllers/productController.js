@@ -98,13 +98,79 @@ function normalizeProductData(body) {
 
 export async function showProducts(req, res, next) {
   try {
-    const products = await getAllProducts();
+    const search =
+      typeof req.query.search === "string"
+        ? req.query.search.trim()
+        : "";
+
+    const categoryId =
+      typeof req.query.category === "string"
+        ? req.query.category
+        : "";
+
+    const sort =
+      typeof req.query.sort === "string"
+        ? req.query.sort
+        : "newest";
+
+    const [products, categories] = await Promise.all([
+      getAllProducts({
+        search,
+        categoryId,
+        sort
+      }),
+      getAllCategories()
+    ]);
 
     return res.render("products/index", {
       user: req.session.user,
       products,
+      categories,
+      search,
+      selectedCategory: categoryId,
+      selectedSort: sort,
       stats: calculateProductStats(products),
       error: null
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+// Show individual product details
+export async function showProductDetail(req, res, next) {
+  try {
+    if (!isValidId(req.params.id)) {
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
+    }
+
+    const product = await getProductById(req.params.id);
+
+    if (!product) {
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
+    }
+
+    let stockStatus;
+
+    if (Number(product.quantity) === 0) {
+      stockStatus = "Out of Stock";
+    } else if (
+      Number(product.quantity) <=
+      Number(product.low_stock_threshold)
+    ) {
+      stockStatus = "Low Stock";
+    } else {
+      stockStatus = "In Stock";
+    }
+
+    return res.render("products/detail", {
+      user: req.session.user,
+      product,
+      stockStatus
     });
   } catch (error) {
     return next(error);
@@ -279,6 +345,10 @@ export async function removeProduct(req, res, next) {
         return res.status(409).render("products/index", {
           user: req.session.user,
           products,
+          categories: await getAllCategories(),
+          search: "",
+          selectedCategory: "",
+          selectedSort: "newest",
           stats: calculateProductStats(products),
           error:
             "This product cannot be deleted because it is associated with an existing request."

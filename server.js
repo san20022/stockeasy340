@@ -3,8 +3,10 @@ import express from "express";
 import session from "express-session";
 import connectPgSimple from "connect-pg-simple";
 import dotenv from "dotenv";
+import helmet from "helmet";
 import pool from "./config/database.js";
 
+import homeRoutes from "./routes/homeRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
@@ -28,6 +30,9 @@ app.set("trust proxy", 1);
 // EJS configuration
 app.set("view engine", "ejs");
 app.set("views", "./views");
+
+// Security headers
+app.use(helmet());
 
 // Request body parsing
 app.use(express.urlencoded({ extended: true }));
@@ -69,11 +74,6 @@ app.use(
   })
 );
 
-// Home
-app.get("/", (req, res) => {
-  res.redirect(req.session.user ? "/dashboard" : "/login");
-});
-
 // Database health check
 app.get("/health", async (req, res, next) => {
   try {
@@ -90,6 +90,7 @@ app.get("/health", async (req, res, next) => {
 });
 
 // Application routes
+app.use(homeRoutes);
 app.use(authRoutes);
 app.use("/dashboard", dashboardRoutes);
 app.use("/products", productRoutes);

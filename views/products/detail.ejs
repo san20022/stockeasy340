@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>
+        <%= product.name %> | StockEasy
+    </title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body class="dashboard-page">
+
+    <%- include("../partials/header", { user, currentPage: "products" }) %>
+
+        <main class="dashboard-container">
+
+            <section class="inventory-heading">
+                <div>
+                    <p class="eyebrow">STOCKEASY MANAGEMENT</p>
+                    <h1>Product Details</h1>
+                    <p class="page-description">
+                        View product information and current inventory availability.
+                    </p>
+                </div>
+
+                <div class="table-actions">
+
+                    <a href="/products" class="edit-action">
+                        Back to Inventory
+                    </a>
+
+                    <% if (Number(product.quantity)> 0) { %>
+                        <a href="/requests/new?productId=<%= product.id %>" class="primary-action">
+                            Request this Product
+                        </a>
+                        <% } %>
+
+                            <% if (["admin", "employee" ].includes(user.role)) { %>
+                                <a href="/products/<%= product.id %>/edit" class="primary-action">
+                                    Edit Product
+                                </a>
+                                <% } %>
+
+                </div>
+            </section>
+
+            <section class="inventory-panel">
+
+                <div class="inventory-panel-heading">
+                    <div>
+                        <h2>
+                            <%= product.name %>
+                        </h2>
+                        <p>Complete product information.</p>
+                    </div>
+
+                    <% if (stockStatus==="Out of Stock" ) { %>
+                        <span class="stock-badge stock-out">
+                            Out of Stock
+                        </span>
+                        <% } else if (stockStatus==="Low Stock" ) { %>
+                            <span class="stock-badge stock-low">
+                                Low Stock
+                            </span>
+                            <% } else { %>
+                                <span class="stock-badge stock-good">
+                                    In Stock
+                                </span>
+                                <% } %>
+                </div>
+
+                <div class="stats-grid inventory-stats">
+
+                    <article class="stat-card">
+                        <span class="stat-label">Available Quantity</span>
+                        <strong>
+                            <%= product.quantity %>
+                        </strong>
+                        <span class="stat-description">Units currently available</span>
+                    </article>
+
+                    <article class="stat-card">
+                        <span class="stat-label">Product Price</span>
+                        <strong>$<%= Number(product.price || 0).toFixed(2) %></strong>
+                        <span class="stat-description">Price per unit</span>
+                    </article>
+
+                    <article class="stat-card">
+                        <span class="stat-label">Low Stock Threshold</span>
+                        <strong>
+                            <%= product.low_stock_threshold %>
+                        </strong>
+                        <span class="stat-description">Minimum stock level</span>
+                    </article>
+
+                </div>
+
+                <div class="form-section">
+                    <h3>Product Information</h3>
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label>Product Name</label>
+                            <p>
+                                <%= product.name %>
+                            </p>
+                        </div>
+
+                        <div class="form-group">
+                            <label>SKU</label>
+                            <p>
+                                <%= product.sku || "Not assigned" %>
+                            </p>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Category</label>
+                            <p>
+                                <%= product.category_name || "Uncategorized" %>
+                            </p>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Stock Status</label>
+                            <p>
+                                <%= stockStatus %>
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="form-group">
+                        <label>Description</label>
+                        <p>
+                            <%= product.description || "No description available for this product." %>
+                        </p>
+                    </div>
+                </div>
+
+            </section>
+
+        </main>
+
+</body>
+
+</html>

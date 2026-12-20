@@ -11,14 +11,15 @@ function validateId(id, label = "identifier") {
   return parsedId;
 }
 
+// Validate products and combine duplicate product IDs.
 function validateItems(items) {
   if (!Array.isArray(items) || items.length === 0) {
     throw new Error("At least one product is required.");
   }
 
-  const productIds = new Set();
+  const combinedItems = new Map();
 
-  const validatedItems = items.map(item => {
+  for (const item of items) {
     if (!item || typeof item !== "object") {
       throw new Error("Invalid product information.");
     }
@@ -35,21 +36,20 @@ function validateItems(items) {
       throw new Error("Invalid product or quantity.");
     }
 
-    if (productIds.has(productId)) {
-      throw new Error("Each product can only be selected once.");
+    const currentQuantity = combinedItems.get(productId) || 0;
+    const totalQuantity = currentQuantity + quantity;
+
+    if (!Number.isSafeInteger(totalQuantity)) {
+      throw new Error("Invalid total product quantity.");
     }
 
-    productIds.add(productId);
+    combinedItems.set(productId, totalQuantity);
+  }
 
-    return {
-      product_id: productId,
-      quantity
-    };
-  });
-
-  return validatedItems.sort(
-    (a, b) => a.product_id - b.product_id
-  );
+  return Array.from(combinedItems, ([product_id, quantity]) => ({
+    product_id,
+    quantity
+  })).sort((a, b) => a.product_id - b.product_id);
 }
 
 function validateNotes(notes) {
@@ -173,7 +173,48 @@ export async function getCustomerRequests(customerId) {
   return result.rows;
 }
 
-export async function getAllRequests() {
+// Get all requests with optional status filtering and pagination.
+export async function getAllRequests(filters = {}) {
+  const allowedStatuses = [
+    "submitted",
+    "in_progress",
+    "completed",
+    "cancelled"
+  ];
+
+  const status = allowedStatuses.includes(filters.status)
+    ? filters.status
+    : null;
+
+  const requestedPage = Number(filters.page);
+
+  const page =
+    Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? requestedPage
+      : 1;
+
+  const limit = 10;
+  const offset = (page - 1) * limit;
+
+  const values = [];
+  let whereClause = "";
+
+  if (status) {
+    values.push(status);
+    whereClause = `WHERE r.status = $${values.length}`;
+  }
+
+  const countResult = await pool.query(
+    `SELECT COUNT(*)::INTEGER AS total
+     FROM requests r
+     ${whereClause}`,
+    values
+  );
+
+  const total = countResult.rows[0].total;
+
+  const requestValues = [...values, limit, offset];
+
   const result = await pool.query(
     `SELECT
        r.*,
@@ -195,11 +236,21 @@ export async function getAllRequests() {
      LEFT JOIN users a ON r.assigned_to = a.id
      LEFT JOIN request_items ri ON r.id = ri.request_id
      LEFT JOIN products p ON ri.product_id = p.id
+     ${whereClause}
      GROUP BY r.id, u.full_name, a.full_name
-     ORDER BY r.created_at DESC`
+     ORDER BY r.created_at DESC
+     LIMIT $${requestValues.length - 1}
+     OFFSET $${requestValues.length}`,
+    requestValues
   );
 
-  return result.rows;
+  return {
+    requests: result.rows,
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit)
+  };
 }
 
 export async function updateRequestStatus(id, status, userId) {

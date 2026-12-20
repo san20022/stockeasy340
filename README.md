@@ -1,141 +1,96 @@
-# StockEasy340 – Inventory Management System
+# StockEasy – Inventory Management System
 
-## Project Overview
-
-StockEasy340 is a web-based inventory and product request management application designed to help small businesses organize inventory, manage products, and process customer requests.
-
-The application provides a centralized platform where administrators, employees, and customers can access features according to their assigned roles.
-
-The system is built using Node.js, Express.js, PostgreSQL, and EJS, following the Model-View-Controller (MVC) architectural pattern.
+StockEasy is a web-based inventory management application designed to help small businesses organize products, monitor inventory levels, and manage product requests. The application provides separate access levels for customers, employees, and administrators.
 
 ## Live Application
 
-- **Live Application:** https://stockeasy340.onrender.com
+- **Live Website:** https://stockeasy340.onrender.com
 - **GitHub Repository:** https://github.com/san20022/stockeasy340
 
-## Technologies
+## Project Overview
 
-- Node.js
-- Express.js
-- PostgreSQL
-- EJS
-- JavaScript ES Modules
-- HTML5
-- CSS3
-- express-session
-- connect-pg-simple
-- bcryptjs
-- Render
+StockEasy allows users to manage inventory and coordinate product requests through a centralized web application.
 
-## Application Features
+The system includes:
 
-### Authentication and Security
-
-- User registration and login.
-- Secure password hashing using bcrypt.
-- PostgreSQL-backed session storage.
+- User registration and authentication.
 - Role-based access control.
-- Protected application routes.
-- Environment-based configuration.
-- HTTP-only session cookies.
-- Secure session cookie configuration in production.
-- User role verification on protected requests.
+- Product and category management.
+- Inventory tracking.
+- Product request creation and management.
+- Request status updates and history.
+- Dashboard statistics and recent activity.
+- Search, filtering, and pagination.
+- Server-side validation and error handling.
 
-### Administrator
+## Technologies Used
 
-- View and manage registered users.
-- Change user roles.
-- Create, edit, and delete product categories.
-- Create, edit, and delete products.
-- View and manage customer requests.
-- Review requested products, quantities, and unit prices.
-- Assign requests to employees.
-- Update request statuses.
-- Review request activity history.
+- **Backend:** Node.js and Express
+- **Frontend:** EJS, HTML, CSS, and JavaScript
+- **Database:** PostgreSQL
+- **Authentication:** Express Session
+- **Session Storage:** PostgreSQL using connect-pg-simple
+- **Security:** Helmet and express-rate-limit
+- **Deployment:** Render
+- **Package Manager:** pnpm
 
-### Employee
+## User Roles and Access Permissions
 
-- Access inventory information.
-- View and manage customer requests.
-- Update request statuses.
-- Review request activity history.
+StockEasy uses three different user roles. Each role has specific permissions enforced by the application.
 
 ### Customer
 
-- Register and log in.
-- Browse available products.
-- Submit product requests.
-- View personal requests.
-- Edit submitted requests.
-- Cancel submitted requests.
-- Delete eligible requests.
-- Track request status.
-- Review request activity history.
+Customers can:
 
-Customers can edit or cancel requests while they remain in the submitted status. Customers can delete eligible requests that are submitted or cancelled. Requests that are in progress or completed cannot be edited or cancelled through the customer interface.
+- Register and log in to the application.
+- View available products and inventory information.
+- Create product requests.
+- View their own requests and request details.
+- Edit requests while they are still submitted.
+- Cancel or delete eligible requests.
+- Review request status and history.
 
-## Demo Accounts
+### Employee
 
-The following accounts are provided for testing the application's role-based functionality.
+Employees can:
 
-**These are demonstration credentials created exclusively for this project. They are not personal account credentials.**
+- Access the inventory.
+- Add new products.
+- Edit existing products.
+- Delete products when they are not restricted by existing requests.
+- View and manage product requests.
+- Update request statuses.
+- Add messages and review request history.
 
-| User | Email | Role | Password |
-|---|---|---|---|
-| Luis | sanrojas@gmail.com | Customer | 12081208 |
-| Luis Rojas | luisrojas@gmail.com | Employee | 12081208 |
-| Luis Sanchez | san20022@byui.edu | Customer | 12081208 |
-| Luis | sanchezwor@gmail.com | Administrator | P@$$w0rd! |
+Employees do not have access to administrative user management or request assignment functions reserved for administrators.
 
-Use these accounts to test the different permissions and features available to each role.
+### Administrator
+
+Administrators have access to all administrative functions, including:
+
+- Manage products and inventory.
+- Create, edit, and delete categories.
+- View and manage all product requests.
+- Assign requests to employees.
+- Manage user accounts.
+- Change user roles.
+- Access dashboard statistics and activity information.
 
 ## Database Design
 
-StockEasy340 uses PostgreSQL as its relational database management system.
+StockEasy uses PostgreSQL to store application data.
 
-The application database includes six primary tables:
+The database is organized into related tables to manage users, products, categories, requests, request items, and request history.
 
-| Table | Purpose |
-|---|---|
-| users | Stores user accounts and application roles. |
-| categories | Stores inventory categories. |
-| products | Stores product and inventory information. |
-| requests | Stores customer requests and their statuses. |
-| request_items | Connects requests with requested products, quantities, and unit prices. |
-| request_history | Records request activity and status changes. |
+### Entity Relationship Diagram (ERD)
 
-The PostgreSQL session store also uses a `session` table managed automatically by `connect-pg-simple`.
+The following diagram represents the database structure and relationships.
 
-### Entity Relationships
+![StockEasy Entity Relationship Diagram](public/images/stockeasy340-erd.png)
 
-- A category can contain multiple products.
-- A user can create multiple products.
-- A customer can submit multiple requests.
-- An employee can be assigned multiple requests.
-- A request can contain multiple request items.
-- Each request item references a product.
-- A request can have multiple history records.
-- A user can be associated with multiple request history records as the person who made a change.
-
-### Entity Relationship Diagram
-
-The following diagram illustrates the six primary database tables, their primary keys, foreign keys, and relationships.
-
-![StockEasy340 Entity Relationship Diagram](public/images/stockeasy340-erd.png)
-
-The database structure, constraints, foreign keys, and indexes are defined in:
+The database schema is available in:
 
 `database/schema.sql`
-
-## Application Architecture
-
-The application follows the Model-View-Controller (MVC) architectural pattern.
-
-- **Models:** Handle PostgreSQL queries and database operations.
-- **Views:** Render application pages using EJS templates.
-- **Controllers:** Process requests and coordinate application logic.
-- **Routes:** Define application endpoints.
-- **Middleware:** Handle authentication, access control, and request processing.
 
 ## Project Structure
 
@@ -148,6 +103,7 @@ stockeasy340/
 │   ├── authController.js
 │   ├── categoryController.js
 │   ├── dashboardController.js
+│   ├── homeController.js
 │   ├── productController.js
 │   └── requestController.js
 ├── database/
@@ -162,12 +118,14 @@ stockeasy340/
 │   └── userModel.js
 ├── public/
 │   ├── css/
+│   │   └── styles.css
 │   └── images/
 │       └── stockeasy340-erd.png
 ├── routes/
 │   ├── adminRoutes.js
 │   ├── authRoutes.js
 │   ├── dashboardRoutes.js
+│   ├── homeRoutes.js
 │   ├── productRoutes.js
 │   └── requestRoutes.js
 ├── scripts/
@@ -176,14 +134,31 @@ stockeasy340/
 │   └── promoteAdmin.js
 ├── views/
 │   ├── admin/
+│   │   ├── categories.ejs
+│   │   └── users.ejs
 │   ├── auth/
+│   │   ├── login.ejs
+│   │   └── register.ejs
 │   ├── errors/
+│   │   ├── 404.ejs
+│   │   └── 500.ejs
 │   ├── partials/
+│   │   └── header.ejs
 │   ├── products/
+│   │   ├── detail.ejs
+│   │   ├── form.ejs
+│   │   └── index.ejs
 │   ├── requests/
-│   └── dashboard.ejs
+│   │   ├── admin.ejs
+│   │   ├── edit.ejs
+│   │   ├── history.ejs
+│   │   ├── index.ejs
+│   │   └── new.ejs
+│   ├── dashboard.ejs
+│   └── home.ejs
 ├── .gitignore
 ├── package.json
+├── pnpm-lock.yaml
 ├── package-lock.json
 ├── README.md
 └── server.js
@@ -194,114 +169,97 @@ stockeasy340/
 ### Requirements
 
 - Node.js
-- npm
+- pnpm
 - PostgreSQL database
-- Git
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/san20022/stockeasy340.git
-```
-
-### 2. Enter the Project Directory
-
-```bash
 cd stockeasy340
 ```
 
-### 3. Install Dependencies
+### 2. Install dependencies
 
 ```bash
-npm install
+pnpm install
 ```
 
-### 4. Configure Environment Variables
+### 3. Configure environment variables
 
-Create a `.env` file in the project root directory.
-
-Configure the following variables using your own PostgreSQL connection details:
+Create a `.env` file in the project root.
 
 ```env
 PORT=3000
 NODE_ENV=development
 DATABASE_URL=your_postgresql_connection_string
 SESSION_SECRET=your_secure_session_secret
-DB_SSL=false
 ```
 
-Use the appropriate SSL configuration for your PostgreSQL provider.
+Use your own PostgreSQL connection string and a secure session secret. Do not commit the `.env` file.
 
-Never commit the `.env` file or expose database credentials.
+### 4. Initialize the database
 
-### 5. Initialize the Database
-
-Run:
+Run the database initialization script:
 
 ```bash
-npm run db:init
+pnpm run init-db
 ```
 
-This command executes `database/schema.sql` and creates the primary application tables.
-
-The PostgreSQL session table is created automatically by `connect-pg-simple` when the application starts if it does not already exist.
-
-### 6. Start the Development Server
+### 5. Start the development server
 
 ```bash
-npm run dev
+pnpm dev
 ```
 
-### 7. Open the Application
+The application should be available at:
 
-Visit:
+`http://localhost:3000`
 
-http://localhost:3000
+## Test Accounts
 
-## Available Scripts
+The following accounts are designated for testing the different user roles in the application.
 
-| Command | Description |
+| Role | Email |
 |---|---|
-| `npm install` | Installs project dependencies. |
-| `npm run dev` | Starts the development server with Nodemon. |
-| `npm start` | Starts the production server. |
-| `npm run db:init` | Initializes the primary database schema. |
+| Customer | [Insert customer test email] |
+| Employee | [Insert employee test email] |
+| Administrator | [Insert administrator test email] |
 
-## Deployment
+These are demonstration accounts created for application testing. Their credentials are not intended to represent real personal accounts. Passwords are intentionally not published in this repository.
 
-The application is deployed using Render.
+## Security and Validation
 
-Production deployment requires:
+StockEasy includes several security and validation measures:
 
-- A Render web service.
-- A PostgreSQL database.
-- A valid `DATABASE_URL`.
-- A secure `SESSION_SECRET`.
-- The appropriate database SSL configuration.
-- `NODE_ENV=production`.
+- Password-based authentication.
+- Role-based authorization enforced on the server.
+- Session management using PostgreSQL.
+- Secure session cookie configuration.
+- Helmet security headers.
+- Rate limiting for login attempts.
+- Parameterized SQL queries.
+- Server-side validation of submitted information.
+- Centralized error handling.
+- Protection against unauthorized access to user requests and administrative functions.
 
-The application uses PostgreSQL for application data and session storage.
+## Known Limitations and Future Improvements
 
-## Security Considerations
+StockEasy includes the main inventory and request management workflows. However, there are opportunities to improve the application in future versions:
 
-- Passwords are hashed using bcrypt.
-- Sessions are stored in PostgreSQL.
-- Session cookies use HTTP-only protection and secure settings in production.
-- Authentication and role-based middleware protect restricted routes.
-- Database operations use parameterized SQL queries.
-- EJS escapes displayed user-provided values.
-- Environment variables protect sensitive configuration.
-- Application logs avoid displaying user email addresses and session identifiers.
-- User roles are refreshed from the database when accessing protected routes.
+- Add automated unit and integration tests.
+- Improve reporting with downloadable inventory and request reports.
+- Add email notifications for request status changes.
+- Improve dashboard analytics with additional business metrics.
+- Expand automated accessibility testing across all pages and user roles.
+- Improve the user experience for handling validation and inventory-related errors.
 
-## Known Limitations
+## AI Use Disclosure
 
-- Demo account credentials are intended exclusively for project evaluation and testing.
-- Customer requests that are already in progress or completed cannot be edited, cancelled, or deleted through the customer interface.
-- Deleting an eligible request permanently removes its associated request items and history records. Cancelling a request instead preserves its activity history.
+ChatGPT was used primarily as a tutoring resource and as a tool to explore, visualize, and understand possible solutions throughout the development of StockEasy.
 
-## Repository
+It helped me understand programming concepts, discuss different approaches, interpret errors, and explore potential solutions when I encountered development challenges.
 
-**GitHub:** https://github.com/san20022/stockeasy340
+The project was primarily my own work. I made the development decisions, worked through the implementation, wrote and modified the application code, and integrated the solutions into the project. AI suggestions were used as guidance and learning support rather than as a replacement for my own development work.
 
-**Live Application:** https://stockeasy340.onrender.com
+I reviewed the suggestions, evaluated how they applied to my project, and tested the implemented functionality locally and on the deployed application. I am responsible for the final code, implementation, and project results.

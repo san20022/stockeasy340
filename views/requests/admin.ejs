@@ -77,6 +77,81 @@
       font-size: 14px;
     }
 
+    .request-filter-form {
+      display: flex;
+      align-items: end;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .request-filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .request-filter-group label {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .request-filter-form select {
+      min-width: 180px;
+    }
+
+    .request-filter-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .request-pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 24px 0 8px;
+    }
+
+    .request-pagination a,
+    .request-pagination span {
+      padding: 8px 13px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    .request-pagination a {
+      color: #334155;
+      background: #fff;
+    }
+
+    .request-pagination a:hover {
+      background: #f1f5f9;
+    }
+
+    .request-pagination .current-page {
+      background: #1e293b;
+      color: #fff;
+      border-color: #1e293b;
+      font-weight: 600;
+    }
+
+    .request-pagination .disabled-page {
+      color: #94a3b8;
+      background: #f8fafc;
+      pointer-events: none;
+    }
+
+    .request-results-info {
+      color: #64748b;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+
     @media (max-width: 900px) {
       .request-products {
         min-width: 160px;
@@ -161,15 +236,63 @@
               </div>
 
               <span class="product-count">
-                <%= requests.length %> requests
+                <%= totalRequests %> requests
               </span>
             </div>
+
+            <!-- Request status filter -->
+            <form action="/requests/manage" method="GET" class="request-filter-form">
+
+              <div class="request-filter-group">
+                <label for="status-filter">Filter by status</label>
+
+                <select name="status" id="status-filter">
+                  <option value="" <%=!selectedStatus ? "selected" : "" %>>
+                    All Requests
+                  </option>
+
+                  <option value="submitted" <%=selectedStatus==="submitted" ? "selected" : "" %>>
+                    Submitted
+                  </option>
+
+                  <option value="in_progress" <%=selectedStatus==="in_progress" ? "selected" : "" %>>
+                    In Progress
+                  </option>
+
+                  <option value="completed" <%=selectedStatus==="completed" ? "selected" : "" %>>
+                    Completed
+                  </option>
+
+                  <option value="cancelled" <%=selectedStatus==="cancelled" ? "selected" : "" %>>
+                    Cancelled
+                  </option>
+                </select>
+              </div>
+
+              <div class="request-filter-actions">
+                <button type="submit" class="small-primary-button">
+                  Apply Filter
+                </button>
+
+                <a href="/requests/manage" class="history-link">
+                  Clear Filter
+                </a>
+              </div>
+
+            </form>
+
+            <p class="request-results-info">
+              Showing <%= requests.length %> requests on page
+                <%= currentPage %> of <%= totalPages %>.
+            </p>
 
             <% if (requests.length===0) { %>
 
               <div class="empty-state">
-                <h3>No requests yet</h3>
-                <p>Customer requests will appear here when submitted.</p>
+                <h3>No requests found</h3>
+                <p>
+                  There are no customer requests matching the selected status.
+                </p>
               </div>
 
               <% } else { %>
@@ -284,7 +407,8 @@
 
                                     <% employees.forEach(employee=> { %>
                                       <option value="<%= employee.id %>"
-                                        <%=Number(request.assigned_to)===Number(employee.id) ? "selected" : "" %>>
+                                        <%=Number(request.assigned_to)===Number(employee.id) ? "selected" : "" %>
+                                        >
                                         <%= employee.full_name %>
                                       </option>
                                       <% }) %>
@@ -370,6 +494,52 @@
                 </div>
 
                 <% } %>
+
+                  <!-- Pagination -->
+                  <% if (totalPages> 1) { %>
+
+                    <nav class="request-pagination" aria-label="Request pages">
+
+                      <% if (currentPage> 1) { %>
+                        <a
+                          href="/requests/manage?page=<%= currentPage - 1 %>&status=<%= encodeURIComponent(selectedStatus || '') %>">
+                          Previous
+                        </a>
+                        <% } else { %>
+                          <span class="disabled-page">Previous</span>
+                          <% } %>
+
+                            <% for (let page=1; page <=totalPages; page++) { %>
+
+                              <% if (page===currentPage) { %>
+
+                                <span class="current-page" aria-current="page">
+                                  <%= page %>
+                                </span>
+
+                                <% } else { %>
+
+                                  <a
+                                    href="/requests/manage?page=<%= page %>&status=<%= encodeURIComponent(selectedStatus || '') %>">
+                                    <%= page %>
+                                  </a>
+
+                                  <% } %>
+
+                                    <% } %>
+
+                                      <% if (currentPage < totalPages) { %>
+                                        <a
+                                          href="/requests/manage?page=<%= currentPage + 1 %>&status=<%= encodeURIComponent(selectedStatus || '') %>">
+                                          Next
+                                        </a>
+                                        <% } else { %>
+                                          <span class="disabled-page">Next</span>
+                                          <% } %>
+
+                    </nav>
+
+                    <% } %>
 
       </section>
 

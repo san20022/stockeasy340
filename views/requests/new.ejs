@@ -19,7 +19,7 @@
           <p class="eyebrow">CUSTOMER PORTAL</p>
           <h1>Create Product Request</h1>
           <p class="page-description">
-            Select an available product and submit your request.
+            Select one or more available products and submit your request.
           </p>
         </div>
       </section>
@@ -31,7 +31,7 @@
           <div class="request-panel-heading">
             <div>
               <h2>Request Information</h2>
-              <p>Complete the information below.</p>
+              <p>Add the products and quantities you need.</p>
             </div>
           </div>
 
@@ -57,29 +57,46 @@
 
                 <% } else { %>
 
-                  <form action="/requests" method="POST" class="new-request-form">
+                  <form action="/requests" method="POST" class="new-request-form" id="new-request-form">
 
-                    <label for="product_id">Select Product</label>
+                    <div id="request-items">
 
-                    <select id="product_id" name="product_id" required>
-                      <option value="">Choose a product</option>
+                      <div class="request-item-row">
+                        <label>
+                          Select Product
+                          <select name="product_id[]" required>
+                            <option value="">Choose a product</option>
 
-                      <% products.forEach(product=> { %>
-                        <option value="<%= product.id %>">
-                          <%= product.name %> — Available: <%= product.quantity %>
-                        </option>
-                        <% }) %>
+                            <% products.forEach(product=> { %>
+                              <option value="<%= product.id %>" data-available="<%= product.quantity %>"
+                                <%=Number(selectedProductId)===Number(product.id) ? "selected" : "" %>>
+                                <%= product.name %> — Available: <%= product.quantity %>
+                              </option>
+                              <% }) %>
 
-                    </select>
+                          </select>
+                        </label>
+
+                        <label>
+                          Requested Quantity
+                          <input type="number" name="quantity[]" min="1" step="1" required placeholder="Enter quantity">
+                        </label>
+
+                        <button type="button" class="cancel-link remove-request-item" disabled>
+                          Remove
+                        </button>
+                      </div>
+
+                    </div>
+
+                    <button type="button" class="secondary-action" id="add-request-item">
+                      + Add Another Product
+                    </button>
 
                     <p class="form-help">
-                      Only products with available inventory can be requested.
+                      You can add multiple products. If the same product is added more than once,
+                      its quantities will be combined when the request is processed.
                     </p>
-
-                    <label for="quantity">Requested Quantity</label>
-
-                    <input id="quantity" type="number" name="quantity" min="1" step="1" required
-                      placeholder="Enter quantity">
 
                     <label for="notes">Additional Notes</label>
 
@@ -102,6 +119,63 @@
 
                   </form>
 
+                  <template id="request-item-template">
+                    <div class="request-item-row">
+                      <label>
+                        Select Product
+                        <select name="product_id[]" required>
+                          <option value="">Choose a product</option>
+
+                          <% products.forEach(product=> { %>
+                            <option value="<%= product.id %>" data-available="<%= product.quantity %>">
+                              <%= product.name %> — Available: <%= product.quantity %>
+                            </option>
+                            <% }) %>
+
+                        </select>
+                      </label>
+
+                      <label>
+                        Requested Quantity
+                        <input type="number" name="quantity[]" min="1" step="1" required placeholder="Enter quantity">
+                      </label>
+
+                      <button type="button" class="cancel-link remove-request-item">
+                        Remove
+                      </button>
+                    </div>
+                  </template>
+
+                  <script>
+                    const requestItems = document.getElementById("request-items");
+                    const addRequestItemButton = document.getElementById("add-request-item");
+                    const requestItemTemplate = document.getElementById("request-item-template");
+
+                    function updateRemoveButtons() {
+                      const rows = requestItems.querySelectorAll(".request-item-row");
+
+                      rows.forEach((row) => {
+                        const removeButton = row.querySelector(".remove-request-item");
+                        removeButton.disabled = rows.length === 1;
+                      });
+                    }
+
+                    addRequestItemButton.addEventListener("click", () => {
+                      const newRow = requestItemTemplate.content.cloneNode(true);
+                      requestItems.appendChild(newRow);
+                      updateRemoveButtons();
+                    });
+
+                    requestItems.addEventListener("click", (event) => {
+                      if (event.target.classList.contains("remove-request-item")) {
+                        event.target.closest(".request-item-row").remove();
+                        updateRemoveButtons();
+                      }
+                    });
+
+                    updateRemoveButtons();
+                  </script>
+
                   <% } %>
 
         </div>
@@ -112,9 +186,9 @@
           <h3>Before submitting</h3>
 
           <ul>
-            <li>Select the product you need.</li>
-            <li>Enter the quantity requested.</li>
-            <li>Make sure the quantity is available.</li>
+            <li>Select one or more products.</li>
+            <li>Enter the quantity requested for each product.</li>
+            <li>Make sure the quantities are available.</li>
             <li>Add notes if additional information is needed.</li>
           </ul>
 

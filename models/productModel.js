@@ -67,15 +67,62 @@ function validateProductData(data) {
   };
 }
 
-export async function getAllProducts() {
-  const result = await pool.query(`
-    SELECT
-      p.*,
-      c.name AS category_name
-    FROM products p
-    LEFT JOIN categories c ON p.category_id = c.id
-    ORDER BY p.created_at DESC
-  `);
+export async function getAllProducts(filters = {}) {
+  const search =
+    typeof filters.search === "string" ? filters.search.trim() : "";
+
+  const categoryId =
+    filters.categoryId && validId(filters.categoryId)
+      ? Number(filters.categoryId)
+      : null;
+
+  const sortOptions = {
+    name: "p.name ASC",
+    price_asc: "p.price ASC",
+    price_desc: "p.price DESC",
+    quantity_asc: "p.quantity ASC",
+    quantity_desc: "p.quantity DESC",
+    newest: "p.created_at DESC",
+    oldest: "p.created_at ASC"
+  };
+
+  const sort =
+    typeof filters.sort === "string" && sortOptions[filters.sort]
+      ? sortOptions[filters.sort]
+      : sortOptions.newest;
+
+  const values = [];
+  const conditions = [];
+
+  if (search) {
+    values.push(`%${search}%`);
+    conditions.push(
+      `(p.name ILIKE $${values.length} OR p.sku ILIKE $${values.length})`
+    );
+  }
+
+  if (categoryId !== null) {
+    values.push(categoryId);
+    conditions.push(`p.category_id = $${values.length}`);
+  }
+
+  const whereClause =
+    conditions.length > 0
+      ? `WHERE ${conditions.join(" AND ")}`
+      : "";
+
+  const result = await pool.query(
+    `
+      SELECT
+        p.*,
+        c.name AS category_name
+      FROM products p
+      LEFT JOIN categories c ON p.category_id = c.id
+      ${whereClause}
+      ORDER BY ${sort}
+    `,
+    values
+  );
 
   return result.rows;
 }
@@ -86,7 +133,12 @@ export async function getProductById(id) {
   }
 
   const result = await pool.query(
-    "SELECT * FROM products WHERE id = $1",
+    `SELECT
+       p.*,
+       c.name AS category_name
+     FROM products p
+     LEFT JOIN categories c ON p.category_id = c.id
+     WHERE p.id = $1`,
     [Number(id)]
   );
 

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#10213b">
+    <meta name="description"
+        content="StockEasy helps small businesses organize inventory, manage products, and track requests in one place.">
+    <title>StockEasy | Smart Inventory Management</title>
+    <link rel="stylesheet" href="/css/styles.css">
+</head>
+
+<body class="stockeasy-home">
+
+    <header class="home-header">
+        <a href="/" class="home-brand">
+            <span class="home-brand-icon">S</span>
+            <span>StockEasy</span>
+        </a>
+
+        <nav class="home-nav" aria-label="Main navigation">
+            <a href="#features">Features</a>
+            <a href="#categories">Categories</a>
+            <a href="#products">Products</a>
+            <a href="/login" class="home-login">Sign In</a>
+            <a href="/register" class="home-register">Get Started →</a>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="home-hero">
+            <div class="home-hero-content">
+                <span class="home-eyebrow">SMART INVENTORY MANAGEMENT</span>
+
+                <h1>Take control of your inventory. <span>Grow your business.</span></h1>
+
+                <p>
+                    StockEasy helps small businesses and teams organize products,
+                    manage inventory, and track requests through one simple workspace.
+                </p>
+
+                <div class="home-hero-actions">
+                    <a href="/register" class="home-primary-button">
+                        Create Your Account →
+                    </a>
+                    <a href="/login" class="home-secondary-button">
+                        Sign In
+                    </a>
+                </div>
+
+                <div class="home-trust-note">
+                    <span>✓</span>
+                    Simple inventory management in one place.
+                </div>
+            </div>
+
+            <div class="home-hero-card">
+                <div class="home-card-top">
+                    <div>
+                        <span class="home-card-label">STOCKEASY WORKSPACE</span>
+                        <h2>Everything organized.</h2>
+                    </div>
+                    <span class="home-live">READY</span>
+                </div>
+
+                <div class="home-feature-row">
+                    <span class="home-feature-icon">▦</span>
+                    <div>
+                        <strong>Product Management</strong>
+                        <p>Keep your product catalog organized.</p>
+                    </div>
+                </div>
+
+                <div class="home-feature-row">
+                    <span class="home-feature-icon blue">↗</span>
+                    <div>
+                        <strong>Request Tracking</strong>
+                        <p>Follow requests from submission to completion.</p>
+                    </div>
+                </div>
+
+                <div class="home-feature-row">
+                    <span class="home-feature-icon green">✓</span>
+                    <div>
+                        <strong>Inventory Control</strong>
+                        <p>Manage your business information in one place.</p>
+                    </div>
+                </div>
+
+                <div class="home-card-footer">
+                    <span class="home-status-dot"></span>
+                    Your inventory, under control.
+                </div>
+            </div>
+        </section>
+
+        <section class="home-section" id="features">
+            <div class="home-section-heading">
+                <span class="home-eyebrow home-eyebrow-dark">BUILT FOR YOUR BUSINESS</span>
+                <h2>A simpler way to manage your work.</h2>
+                <p>Tools designed to help small businesses stay organized.</p>
+            </div>
+
+            <div class="home-features-grid">
+                <article class="home-feature-card">
+                    <span>▦</span>
+                    <h3>Organize Products</h3>
+                    <p>Keep product information and categories organized in one catalog.</p>
+                </article>
+
+                <article class="home-feature-card">
+                    <span>↗</span>
+                    <h3>Manage Requests</h3>
+                    <p>Submit, review, and track requests through a clear workflow.</p>
+                </article>
+
+                <article class="home-feature-card">
+                    <span>✓</span>
+                    <h3>Stay in Control</h3>
+                    <p>Access the information your team needs from one workspace.</p>
+                </article>
+            </div>
+        </section>
+
+        <section class="home-section home-catalog-section" id="categories">
+            <div class="home-section-heading">
+                <span class="home-eyebrow home-eyebrow-dark">EXPLORE THE CATALOG</span>
+                <h2>Product categories</h2>
+                <p>Explore the categories currently organized in StockEasy.</p>
+            </div>
+
+            <% if (categories.length> 0) { %>
+                <div class="home-categories">
+                    <% categories.forEach(category=> { %>
+                        <article class="home-category-card">
+                            <span class="home-category-icon">▤</span>
+                            <h3>
+                                <%= category.name %>
+                            </h3>
+                            <p>
+                                <%= category.description || "Explore products in this category." %>
+                            </p>
+                        </article>
+                        <% }) %>
+                </div>
+                <% } else { %>
+                    <p class="home-empty">Categories will appear here when they are added.</p>
+                    <% } %>
+        </section>
+
+        <section class="home-section" id="products">
+            <div class="home-section-heading">
+                <span class="home-eyebrow home-eyebrow-dark">PRODUCT SHOWCASE</span>
+                <h2>Explore our products</h2>
+                <p>A preview of products currently listed in the StockEasy catalog.</p>
+            </div>
+
+            <% if (products.length> 0) { %>
+                <div class="home-products-grid">
+                    <% products.forEach(product=> { %>
+                        <article class="home-product-card">
+                            <div class="home-product-icon">▦</div>
+
+                            <div class="home-product-category">
+                                <%= product.category_name || "General" %>
+                            </div>
+
+                            <h3>
+                                <%= product.name %>
+                            </h3>
+
+                            <p>
+                                <%= product.description || "Product listed in the StockEasy catalog." %>
+                            </p>
+
+                            <div class="home-product-footer">
+                                <strong>
+                                    $<%= Number(product.price).toFixed(2) %>
+                                </strong>
+                                <span>Catalog item</span>
+                            </div>
+                        </article>
+                        <% }) %>
+                </div>
+                <% } else { %>
+                    <p class="home-empty">
+                        Products will appear here when they are added to the catalog.
+                    </p>
+                    <% } %>
+        </section>
+
+        <section class="home-cta">
+            <span class="home-eyebrow">READY TO GET ORGANIZED?</span>
+            <h2>Bring your inventory together.</h2>
+            <p>Create an account and start managing your workspace with StockEasy.</p>
+            <a href="/register" class="home-primary-button">
+                Get Started →
+            </a>
+        </section>
+
+    </main>
+
+    <footer class="home-footer">
+        <a href="/" class="home-brand">
+            <span class="home-brand-icon">S</span>
+            <span>StockEasy</span>
+        </a>
+
+        <p>Organize smarter. Work better.</p>
+        <span>© <%= new Date().getFullYear() %> StockEasy</span>
+    </footer>
+
+</body>
+
+</html>

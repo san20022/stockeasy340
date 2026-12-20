@@ -111,96 +111,297 @@
                     </div>
                 </section>
 
-                <% } else { %>
+                <!-- Low Stock Products -->
+                <section class="dashboard-section">
+                    <div class="request-panel-heading">
+                        <div>
+                            <h2>Low Stock Products</h2>
+                            <p>Products that need inventory attention.</p>
+                        </div>
 
-                    <section class="stats-grid customer-stats">
+                        <a href="/products" class="history-link">View Inventory</a>
+                    </div>
 
-                        <article class="stat-card">
-                            <span class="stat-label">My Requests</span>
-                            <strong>
-                                <%= stats.total_requests ?? 0 %>
-                            </strong>
-                        </article>
+                    <% if (lowStockProducts && lowStockProducts.length> 0) { %>
 
-                        <article class="stat-card warning-card">
-                            <span class="stat-label">Submitted</span>
-                            <strong>
-                                <%= stats.submitted ?? 0 %>
-                            </strong>
-                        </article>
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Available Quantity</th>
+                                        <th>Low Stock Threshold</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
 
-                        <article class="stat-card">
-                            <span class="stat-label">In Progress</span>
-                            <strong>
-                                <%= stats.in_progress ?? 0 %>
-                            </strong>
-                        </article>
+                                <tbody>
+                                    <% lowStockProducts.forEach(product=> { %>
+                                        <tr>
+                                            <td><strong>
+                                                    <%= product.name %>
+                                                </strong></td>
+                                            <td>
+                                                <%= product.quantity %>
+                                            </td>
+                                            <td>
+                                                <%= product.low_stock_threshold %>
+                                            </td>
+                                            <td>
+                                                <a href="/products" class="history-link">
+                                                    View Product
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
 
-                        <article class="stat-card">
-                            <span class="stat-label">Completed</span>
-                            <strong>
-                                <%= stats.completed ?? 0 %>
-                            </strong>
-                        </article>
+                        <% } else { %>
 
+                            <div class="empty-state">
+                                <h3>Inventory looks good</h3>
+                                <p>There are currently no products below their stock threshold.</p>
+                            </div>
+
+                            <% } %>
+                </section>
+
+                <!-- Recent Requests -->
+                <section class="dashboard-section">
+                    <div class="request-panel-heading">
+                        <div>
+                            <h2>Recent Requests</h2>
+                            <p>
+                                <%= user.role==="admin" ? "The latest customer product requests."
+                                    : "The latest requests assigned to you." %>
+                            </p>
+                        </div>
+
+                        <a href="/requests/manage" class="history-link">
+                            View All Requests
+                        </a>
+                    </div>
+
+                    <% if (recentRequests && recentRequests.length> 0) { %>
+
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Request ID</th>
+                                        <% if (user.role==="admin" ) { %>
+                                            <th>Customer</th>
+                                            <% } %>
+                                                <th>Products</th>
+                                                <th>Status</th>
+                                                <th>Assigned Employee</th>
+                                                <th>Submitted</th>
+                                                <th>Action</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody>
+                                    <% recentRequests.forEach(request=> { %>
+                                        <tr>
+                                            <td>#<%= request.id %>
+                                            </td>
+
+                                            <% if (user.role==="admin" ) { %>
+                                                <td>
+                                                    <%= request.customer_name %>
+                                                </td>
+                                                <% } %>
+
+                                                    <td>
+                                                        <%= request.item_count %>
+                                                    </td>
+
+                                                    <td>
+                                                        <span class="status-badge">
+                                                            <%= request.status.replace("_", " " ) %>
+                                                        </span>
+                                                    </td>
+
+                                                    <td>
+                                                        <%= request.assigned_name || "Not assigned" %>
+                                                    </td>
+
+                                                    <td>
+                                                        <%= new Date(request.created_at).toLocaleDateString("en-US") %>
+                                                    </td>
+
+                                                    <td>
+                                                        <a href="/requests/manage" class="history-link">
+                                                            Review Requests
+                                                        </a>
+                                                    </td>
+                                        </tr>
+                                        <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <% } else { %>
+
+                            <div class="empty-state">
+                                <h3>No recent requests</h3>
+                                <p>There are currently no requests to display.</p>
+                            </div>
+
+                            <% } %>
+                </section>
+
+                <!-- Employee Assignments -->
+                <% if (user.role==="admin" ) { %>
+
+                    <section class="dashboard-section">
+                        <div class="request-panel-heading">
+                            <div>
+                                <h2>Employee Assignments</h2>
+                                <p>Overview of active requests assigned to each employee.</p>
+                            </div>
+
+                            <a href="/requests/manage" class="history-link">
+                                Manage Requests
+                            </a>
+                        </div>
+
+                        <% if (employeeAssignments && employeeAssignments.length> 0) { %>
+
+                            <div class="table-responsive">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Employee</th>
+                                            <th>Active Requests</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody>
+                                        <% employeeAssignments.forEach(employee=> { %>
+                                            <tr>
+                                                <td><strong>
+                                                        <%= employee.full_name %>
+                                                    </strong></td>
+                                                <td>
+                                                    <%= employee.active_requests %>
+                                                </td>
+                                                <td>
+                                                    <a href="/requests/manage" class="history-link">
+                                                        View Requests
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                            <% }) %>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <% } else { %>
+
+                                <div class="empty-state">
+                                    <h3>No employees found</h3>
+                                    <p>There are currently no employees registered.</p>
+                                </div>
+
+                                <% } %>
                     </section>
 
                     <% } %>
 
-                        <section class="quick-actions">
-                            <h2>Quick Actions</h2>
+                        <% } else { %>
 
-                            <div class="action-links">
+                            <section class="stats-grid customer-stats">
 
-                                <a href="/products" class="action-card">
-                                    <strong>View Inventory</strong>
-                                    <span>Browse available products</span>
-                                </a>
+                                <article class="stat-card">
+                                    <span class="stat-label">My Requests</span>
+                                    <strong>
+                                        <%= stats.total_requests ?? 0 %>
+                                    </strong>
+                                </article>
 
-                                <% if (user.role==="admin" || user.role==="employee" ) { %>
+                                <article class="stat-card warning-card">
+                                    <span class="stat-label">Submitted</span>
+                                    <strong>
+                                        <%= stats.submitted ?? 0 %>
+                                    </strong>
+                                </article>
 
-                                    <a href="/products/new" class="action-card">
-                                        <strong>Add Product</strong>
-                                        <span>Create a new inventory item</span>
-                                    </a>
+                                <article class="stat-card">
+                                    <span class="stat-label">In Progress</span>
+                                    <strong>
+                                        <%= stats.in_progress ?? 0 %>
+                                    </strong>
+                                </article>
 
-                                    <a href="/requests/manage" class="action-card">
-                                        <strong>Manage Requests</strong>
-                                        <span>Review and update requests</span>
-                                    </a>
+                                <article class="stat-card">
+                                    <span class="stat-label">Completed</span>
+                                    <strong>
+                                        <%= stats.completed ?? 0 %>
+                                    </strong>
+                                </article>
 
-                                    <% } %>
+                            </section>
 
-                                        <% if (user.role==="customer" ) { %>
+                            <% } %>
 
-                                            <a href="/requests/new" class="action-card">
-                                                <strong>Create Request</strong>
-                                                <span>Submit a new product request</span>
+                                <section class="quick-actions">
+                                    <h2>Quick Actions</h2>
+
+                                    <div class="action-links">
+
+                                        <a href="/products" class="action-card">
+                                            <strong>View Inventory</strong>
+                                            <span>Browse available products</span>
+                                        </a>
+
+                                        <% if (user.role==="admin" || user.role==="employee" ) { %>
+
+                                            <a href="/products/new" class="action-card">
+                                                <strong>Add Product</strong>
+                                                <span>Create a new inventory item</span>
                                             </a>
 
-                                            <a href="/requests" class="action-card">
-                                                <strong>My Requests</strong>
-                                                <span>Track your requests</span>
+                                            <a href="/requests/manage" class="action-card">
+                                                <strong>Manage Requests</strong>
+                                                <span>Review and update requests</span>
                                             </a>
 
                                             <% } %>
 
-                                                <% if (user.role==="admin" ) { %>
+                                                <% if (user.role==="customer" ) { %>
 
-                                                    <a href="/admin/users" class="action-card">
-                                                        <strong>Manage Users</strong>
-                                                        <span>Manage accounts and roles</span>
+                                                    <a href="/requests/new" class="action-card">
+                                                        <strong>Create Request</strong>
+                                                        <span>Submit a new product request</span>
                                                     </a>
 
-                                                    <a href="/admin/categories" class="action-card">
-                                                        <strong>Manage Categories</strong>
-                                                        <span>Create and organize product categories</span>
+                                                    <a href="/requests" class="action-card">
+                                                        <strong>My Requests</strong>
+                                                        <span>Track your requests</span>
                                                     </a>
 
                                                     <% } %>
 
-                            </div>
-                        </section>
+                                                        <% if (user.role==="admin" ) { %>
+
+                                                            <a href="/admin/users" class="action-card">
+                                                                <strong>Manage Users</strong>
+                                                                <span>Manage accounts and roles</span>
+                                                            </a>
+
+                                                            <a href="/admin/categories" class="action-card">
+                                                                <strong>Manage Categories</strong>
+                                                                <span>Create and organize product categories</span>
+                                                            </a>
+
+                                                            <% } %>
+
+                                    </div>
+                                </section>
 
         </main>
 
