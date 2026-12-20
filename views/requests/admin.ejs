@@ -101,7 +101,6 @@
         </div>
       </section>
 
-      <!-- Request statistics -->
       <section class="stats-grid request-stats">
 
         <article class="stat-card">
@@ -146,7 +145,6 @@
 
       </section>
 
-      <!-- Requests table -->
       <section class="request-panel">
 
         <% if (typeof error !=="undefined" && error) { %>
@@ -193,6 +191,7 @@
                     </thead>
 
                     <tbody>
+
                       <% requests.forEach(request=> { %>
 
                         <tr>
@@ -209,7 +208,6 @@
                             </strong>
                           </td>
 
-                          <!-- Requested products and quantities -->
                           <td>
                             <div class="request-products">
 
@@ -250,7 +248,6 @@
                             </div>
                           </td>
 
-                          <!-- Customer notes -->
                           <td>
                             <div class="request-notes">
                               <% if (request.notes && request.notes.trim()) { %>
@@ -265,11 +262,10 @@
 
                           <td>
                             <span class="request-status status-<%= request.status %>">
-                              <%= request.status.replace("_", " " ) %>
+                              <%= String(request.status || "" ).replace("_", " " ) %>
                             </span>
                           </td>
 
-                          <!-- Employee assignment -->
                           <td>
                             <div class="assignment-cell">
 
@@ -277,7 +273,8 @@
                                 <%= request.assigned_name || "Not assigned" %>
                               </span>
 
-                              <% if (user.role==="admin" && employees.length> 0) { %>
+                              <% if (user.role==="admin" && employees.length> 0 && request.status !== "completed" &&
+                                request.status !== "cancelled") { %>
 
                                 <form action="/requests/<%= request.id %>/assign" method="POST"
                                   class="inline-request-form">
@@ -300,7 +297,7 @@
 
                                 </form>
 
-                                <% } else if (user.role==="admin" ) { %>
+                                <% } else if (user.role==="admin" && employees.length===0) { %>
 
                                   <span class="field-hint">
                                     No employees registered.
@@ -311,38 +308,52 @@
                             </div>
                           </td>
 
-                          <!-- Status update -->
                           <td>
-                            <form action="/requests/<%= request.id %>/status" method="POST" class="status-update-form">
 
-                              <select name="status" required>
+                            <% if (request.status !=="completed" && request.status !=="cancelled" ) { %>
 
-                                <option value="submitted" <%=request.status==="submitted" ? "selected" : "" %>>
-                                  Submitted
-                                </option>
+                              <form action="/requests/<%= request.id %>/status" method="POST"
+                                class="status-update-form">
 
-                                <option value="in_progress" <%=request.status==="in_progress" ? "selected" : "" %>>
-                                  In Progress
-                                </option>
+                                <select name="status" required>
 
-                                <option value="completed" <%=request.status==="completed" ? "selected" : "" %>>
-                                  Completed
-                                </option>
+                                  <% if (request.status==="submitted" ) { %>
+                                    <option value="submitted" selected disabled>
+                                      Submitted
+                                    </option>
+                                    <% } %>
 
-                                <option value="cancelled" <%=request.status==="cancelled" ? "selected" : "" %>>
-                                  Cancelled
-                                </option>
+                                      <option value="in_progress" <%=request.status==="in_progress" ? "selected" : "" %>
+                                        >
+                                        In Progress
+                                      </option>
 
-                              </select>
+                                      <option value="completed">
+                                        Completed
+                                      </option>
 
-                              <button type="submit" class="small-primary-button">
-                                Update
-                              </button>
+                                      <option value="cancelled">
+                                        Cancelled
+                                      </option>
 
-                            </form>
+                                </select>
+
+                                <button type="submit" class="small-primary-button">
+                                  Update
+                                </button>
+
+                              </form>
+
+                              <% } else { %>
+
+                                <span class="field-hint">
+                                  No further status changes.
+                                </span>
+
+                                <% } %>
+
                           </td>
 
-                          <!-- Request history -->
                           <td>
                             <a href="/requests/<%= request.id %>/history" class="history-link">
                               View History
@@ -352,6 +363,7 @@
                         </tr>
 
                         <% }) %>
+
                     </tbody>
 
                   </table>

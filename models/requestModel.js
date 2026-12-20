@@ -1,15 +1,85 @@
 
 import pool from "../config/database.js";
 
+function validateId(id, label = "identifier") {
+  const parsedId = Number(id);
+
+  if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+    throw new Error(`Invalid ${label}.`);
+  }
+
+  return parsedId;
+}
+
+function validateItems(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new Error("At least one product is required.");
+  }
+
+  const productIds = new Set();
+
+  const validatedItems = items.map(item => {
+    if (!item || typeof item !== "object") {
+      throw new Error("Invalid product information.");
+    }
+
+    const productId = Number(item.product_id);
+    const quantity = Number(item.quantity);
+
+    if (
+      !Number.isSafeInteger(productId) ||
+      productId <= 0 ||
+      !Number.isSafeInteger(quantity) ||
+      quantity <= 0
+    ) {
+      throw new Error("Invalid product or quantity.");
+    }
+
+    if (productIds.has(productId)) {
+      throw new Error("Each product can only be selected once.");
+    }
+
+    productIds.add(productId);
+
+    return {
+      product_id: productId,
+      quantity
+    };
+  });
+
+  return validatedItems.sort(
+    (a, b) => a.product_id - b.product_id
+  );
+}
+
+function validateNotes(notes) {
+  if (
+    notes !== null &&
+    notes !== undefined &&
+    (typeof notes !== "string" || notes.length > 2000)
+  ) {
+    throw new Error("Notes cannot exceed 2000 characters.");
+  }
+
+  return notes?.trim() || null;
+}
+
 export async function getAvailableProducts() {
   const result = await pool.query(
-    "SELECT id, name, price, quantity FROM products WHERE quantity > 0 ORDER BY name"
+    `SELECT id, name, price, quantity
+     FROM products
+     WHERE quantity > 0
+     ORDER BY name`
   );
 
   return result.rows;
 }
 
 export async function createRequest(customerId, items, notes) {
+  customerId = validateId(customerId, "customer identifier");
+  const validatedItems = validateItems(items);
+  const validatedNotes = validateNotes(notes);
+
   const client = await pool.connect();
 
   try {
@@ -19,29 +89,38 @@ export async function createRequest(customerId, items, notes) {
       `INSERT INTO requests (customer_id, status, notes)
        VALUES ($1, 'submitted', $2)
        RETURNING *`,
-      [customerId, notes || null]
+      [customerId, validatedNotes]
     );
 
     const request = requestResult.rows[0];
 
-    for (const item of items) {
-      const product = await client.query(
-        "SELECT id, price, quantity FROM products WHERE id = $1 FOR UPDATE",
+    for (const item of validatedItems) {
+      const productResult = await client.query(
+        `SELECT id, price, quantity
+         FROM products
+         WHERE id = $1
+         FOR UPDATE`,
         [item.product_id]
       );
 
-      if (
-        !product.rows[0] ||
-        Number(product.rows[0].quantity) < item.quantity
-      ) {
-        throw new Error("Insufficient inventory for one or more products.");
+      const product = productResult.rows[0];
+
+      if (!product || Number(product.quantity) < item.quantity) {
+        throw new Error(
+          "Insufficient inventory for one or more products."
+        );
       }
 
       await client.query(
         `INSERT INTO request_items
          (request_id, product_id, quantity, unit_price)
          VALUES ($1, $2, $3, $4)`,
-        [request.id, item.product_id, item.quantity, product.rows[0].price]
+        [
+          request.id,
+          item.product_id,
+          item.quantity,
+          product.price
+        ]
       );
     }
 
@@ -64,6 +143,8 @@ export async function createRequest(customerId, items, notes) {
 }
 
 export async function getCustomerRequests(customerId) {
+  customerId = validateId(customerId, "customer identifier");
+
   const result = await pool.query(
     `SELECT
        r.*,
@@ -122,13 +203,30 @@ export async function getAllRequests() {
 }
 
 export async function updateRequestStatus(id, status, userId) {
+  id = validateId(id, "request identifier");
+  userId = validateId(userId, "user identifier");
+
+  const allowedStatuses = [
+    "submitted",
+    "in_progress",
+    "completed",
+    "cancelled"
+  ];
+
+  if (!allowedStatuses.includes(status)) {
+    throw new Error("Invalid request status.");
+  }
+
   const client = await pool.connect();
 
   try {
     await client.query("BEGIN");
 
     const current = await client.query(
-      "SELECT status FROM requests WHERE id = $1 FOR UPDATE",
+      `SELECT *
+       FROM requests
+       WHERE id = $1
+       FOR UPDATE`,
       [id]
     );
 
@@ -143,13 +241,20 @@ export async function updateRequestStatus(id, status, userId) {
       return current.rows[0];
     }
 
-    if (oldStatus === "completed" && status !== "completed") {
+    if (oldStatus === "completed") {
       throw new Error("Completed requests cannot be reopened.");
     }
 
-    if (oldStatus !== "completed" && status === "completed") {
+    if (oldStatus === "cancelled") {
+      throw new Error("Cancelled requests cannot be reopened.");
+    }
+
+    if (status === "completed") {
       const items = await client.query(
-        "SELECT product_id, quantity FROM request_items WHERE request_id = $1",
+        `SELECT product_id, quantity
+         FROM request_items
+         WHERE request_id = $1
+         ORDER BY product_id`,
         [id]
       );
 
@@ -162,7 +267,8 @@ export async function updateRequestStatus(id, status, userId) {
           `UPDATE products
            SET quantity = quantity - $1,
                updated_at = CURRENT_TIMESTAMP
-           WHERE id = $2 AND quantity >= $1
+           WHERE id = $2
+             AND quantity >= $1
            RETURNING id`,
           [item.quantity, item.product_id]
         );
@@ -203,19 +309,14 @@ export async function updateRequestStatus(id, status, userId) {
 }
 
 export async function assignRequest(id, employeeId, assignedBy) {
+  id = validateId(id, "request identifier");
+  employeeId = validateId(employeeId, "employee identifier");
+  assignedBy = validateId(assignedBy, "user identifier");
+
   const client = await pool.connect();
 
   try {
     await client.query("BEGIN");
-
-    const employee = await client.query(
-      "SELECT id, full_name FROM users WHERE id = $1 AND role = 'employee'",
-      [employeeId]
-    );
-
-    if (!employee.rows[0]) {
-      throw new Error("Selected employee does not exist.");
-    }
 
     const request = await client.query(
       `SELECT id, status, assigned_to
@@ -229,11 +330,27 @@ export async function assignRequest(id, employeeId, assignedBy) {
       throw new Error("Request not found.");
     }
 
-    if (request.rows[0].status === "completed") {
-      throw new Error("Completed requests cannot be reassigned.");
+    if (
+      request.rows[0].status === "completed" ||
+      request.rows[0].status === "cancelled"
+    ) {
+      throw new Error(
+        "Completed or cancelled requests cannot be reassigned."
+      );
     }
 
-    if (Number(request.rows[0].assigned_to) === Number(employeeId)) {
+    const employee = await client.query(
+      `SELECT id, full_name
+       FROM users
+       WHERE id = $1 AND role = 'employee'`,
+      [employeeId]
+    );
+
+    if (!employee.rows[0]) {
+      throw new Error("Selected employee does not exist.");
+    }
+
+    if (Number(request.rows[0].assigned_to) === employeeId) {
       await client.query("COMMIT");
       return request.rows[0];
     }
@@ -274,6 +391,9 @@ export async function assignRequest(id, employeeId, assignedBy) {
 }
 
 export async function getRequestForEdit(requestId, customerId) {
+  requestId = validateId(requestId, "request identifier");
+  customerId = validateId(customerId, "customer identifier");
+
   const result = await pool.query(
     `SELECT
        r.id,
@@ -320,6 +440,12 @@ export async function updateCustomerRequest(
   items,
   notes
 ) {
+  requestId = validateId(requestId, "request identifier");
+  customerId = validateId(customerId, "customer identifier");
+
+  const validatedItems = validateItems(items);
+  const validatedNotes = validateNotes(notes);
+
   const client = await pool.connect();
 
   try {
@@ -341,13 +467,9 @@ export async function updateCustomerRequest(
       throw new Error("Only submitted requests can be edited.");
     }
 
-    if (!items.length) {
-      throw new Error("At least one product is required.");
-    }
-
     const validatedProducts = [];
 
-    for (const item of items) {
+    for (const item of validatedItems) {
       const productResult = await client.query(
         `SELECT id, price, quantity
          FROM products
@@ -358,11 +480,10 @@ export async function updateCustomerRequest(
 
       const product = productResult.rows[0];
 
-      if (
-        !product ||
-        Number(product.quantity) < item.quantity
-      ) {
-        throw new Error("Insufficient inventory for one or more products.");
+      if (!product || Number(product.quantity) < item.quantity) {
+        throw new Error(
+          "Insufficient inventory for one or more products."
+        );
       }
 
       validatedProducts.push({
@@ -390,7 +511,7 @@ export async function updateCustomerRequest(
        SET notes = $1,
            updated_at = CURRENT_TIMESTAMP
        WHERE id = $2`,
-      [notes || null, requestId]
+      [validatedNotes, requestId]
     );
 
     await client.query(
@@ -416,6 +537,9 @@ export async function updateCustomerRequest(
 }
 
 export async function cancelCustomerRequest(requestId, customerId) {
+  requestId = validateId(requestId, "request identifier");
+  customerId = validateId(customerId, "customer identifier");
+
   const client = await pool.connect();
 
   try {
@@ -471,7 +595,65 @@ export async function cancelCustomerRequest(requestId, customerId) {
   }
 }
 
+// Permanently delete a customer's submitted or cancelled request.
+export async function deleteCustomerRequest(requestId, customerId) {
+  requestId = validateId(requestId, "request identifier");
+  customerId = validateId(customerId, "customer identifier");
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const requestResult = await client.query(
+      `SELECT id, status
+       FROM requests
+       WHERE id = $1 AND customer_id = $2
+       FOR UPDATE`,
+      [requestId, customerId]
+    );
+
+    if (!requestResult.rows[0]) {
+      throw new Error("Request not found or access denied.");
+    }
+
+    const status = requestResult.rows[0].status;
+
+    if (!["submitted", "cancelled"].includes(status)) {
+      throw new Error(
+        "Only submitted or cancelled requests can be deleted."
+      );
+    }
+
+    await client.query(
+      "DELETE FROM request_history WHERE request_id = $1",
+      [requestId]
+    );
+
+    await client.query(
+      "DELETE FROM request_items WHERE request_id = $1",
+      [requestId]
+    );
+
+    await client.query(
+      "DELETE FROM requests WHERE id = $1 AND customer_id = $2",
+      [requestId, customerId]
+    );
+
+    await client.query("COMMIT");
+
+    return true;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function getRequestHistory(requestId) {
+  requestId = validateId(requestId, "request identifier");
+
   const result = await pool.query(
     `SELECT
        h.*,
@@ -499,12 +681,16 @@ export async function getRequestHistory(requestId) {
 }
 
 export async function getRequestById(requestId) {
+  requestId = validateId(requestId, "request identifier");
+
   const result = await pool.query(
-    "SELECT id, customer_id FROM requests WHERE id = $1",
+    `SELECT id, customer_id
+     FROM requests
+     WHERE id = $1`,
     [requestId]
   );
 
-  return result.rows[0];
+  return result.rows[0] || null;
 }
 
 export async function getEmployees() {

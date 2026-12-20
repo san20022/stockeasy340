@@ -12,7 +12,8 @@ import {
   assignRequestToEmployee,
   showEditRequest,
   editCustomerRequest,
-  cancelCustomerRequestAction
+  cancelCustomerRequestAction,
+  deleteCustomerRequestAction
 } from "../controllers/requestController.js";
 
 const router = express.Router();
@@ -37,12 +38,19 @@ router.post(
   editCustomerRequest
 );
 
-// Customer request cancellation
+// Customer request cancellation and deletion
 router.post(
   "/:id/cancel",
   requireAuth,
   requireRole("customer"),
   cancelCustomerRequestAction
+);
+
+router.post(
+  "/:id/delete",
+  requireAuth,
+  requireRole("customer"),
+  deleteCustomerRequestAction
 );
 
 // Admin and employee management

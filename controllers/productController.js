@@ -9,16 +9,51 @@ import {
 
 import { getAllCategories } from "../models/categoryModel.js";
 
+function isValidId(id) {
+  const value = Number(id);
+  return Number.isSafeInteger(value) && value > 0;
+}
+
 function validProduct(data) {
+  if (!data || typeof data !== "object") {
+    return false;
+  }
+
+  const name =
+    typeof data.name === "string" ? data.name.trim() : "";
+
+  const sku =
+    typeof data.sku === "string" ? data.sku.trim() : "";
+
+  const quantityText = String(data.quantity ?? "").trim();
+  const priceText = String(data.price ?? "").trim();
+  const thresholdText = String(data.low_stock_threshold ?? "").trim();
+
+  if (!quantityText || !priceText || !thresholdText) {
+    return false;
+  }
+
+  const quantity = Number(quantityText);
+  const price = Number(priceText);
+  const lowStockThreshold = Number(thresholdText);
+
+  const categoryId =
+    data.category_id === "" || data.category_id == null
+      ? null
+      : Number(data.category_id);
+
   return (
-    typeof data.name === "string" &&
-    data.name.trim().length > 0 &&
-    Number.isInteger(Number(data.quantity)) &&
-    Number(data.quantity) >= 0 &&
-    Number.isFinite(Number(data.price)) &&
-    Number(data.price) >= 0 &&
-    Number.isInteger(Number(data.low_stock_threshold)) &&
-    Number(data.low_stock_threshold) >= 0
+    name.length >= 2 &&
+    name.length <= 100 &&
+    sku.length <= 50 &&
+    Number.isSafeInteger(quantity) &&
+    quantity >= 0 &&
+    Number.isFinite(price) &&
+    price >= 0 &&
+    Number.isInteger(lowStockThreshold) &&
+    lowStockThreshold >= 0 &&
+    (categoryId === null ||
+      (Number.isSafeInteger(categoryId) && categoryId > 0))
   );
 }
 
@@ -36,19 +71,43 @@ function calculateProductStats(products) {
   };
 }
 
+async function renderProductForm(req, res, product, status, error) {
+  const categories = await getAllCategories();
+
+  return res.status(status).render("products/form", {
+    user: req.session.user,
+    product,
+    categories,
+    error
+  });
+}
+
+function normalizeProductData(body) {
+  return {
+    ...body,
+    name: body.name.trim(),
+    sku: body.sku?.trim() || null,
+    quantity: Number(body.quantity),
+    price: Number(body.price),
+    low_stock_threshold: Number(body.low_stock_threshold),
+    category_id: body.category_id
+      ? Number(body.category_id)
+      : null
+  };
+}
+
 export async function showProducts(req, res, next) {
   try {
     const products = await getAllProducts();
-    const stats = calculateProductStats(products);
 
-    res.render("products/index", {
+    return res.render("products/index", {
       user: req.session.user,
       products,
-      stats,
+      stats: calculateProductStats(products),
       error: null
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }
 
@@ -56,125 +115,171 @@ export async function showNewProduct(req, res, next) {
   try {
     const categories = await getAllCategories();
 
-    res.render("products/form", {
+    return res.render("products/form", {
       user: req.session.user,
       product: null,
       categories,
       error: null
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }
 
 export async function addProduct(req, res, next) {
   try {
     if (!validProduct(req.body)) {
-      const categories = await getAllCategories();
-
-      return res.status(400).render("products/form", {
-        user: req.session.user,
-        product: req.body,
-        categories,
-        error: "Enter valid product information."
-      });
+      return await renderProductForm(
+        req,
+        res,
+        req.body,
+        400,
+        "Enter valid product information. Check the name, quantity, price, category, and stock threshold."
+      );
     }
 
-    await createProduct(req.body, req.session.user.id);
+    const productData = normalizeProductData(req.body);
 
-    res.redirect("/products");
+    await createProduct(productData, req.session.user.id);
+
+    return res.redirect("/products");
   } catch (error) {
     if (error.code === "23505") {
-      const categories = await getAllCategories();
-
-      return res.status(409).render("products/form", {
-        user: req.session.user,
-        product: req.body,
-        categories,
-        error: "That SKU is already in use."
-      });
+      return await renderProductForm(
+        req,
+        res,
+        req.body,
+        409,
+        "That SKU is already in use."
+      );
     }
 
-    next(error);
+    if (error.code === "23503") {
+      return await renderProductForm(
+        req,
+        res,
+        req.body,
+        400,
+        "The selected category is no longer available. Please select another category."
+      );
+    }
+
+    return next(error);
   }
 }
 
 export async function showEditProduct(req, res, next) {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
+    }
+
     const product = await getProductById(req.params.id);
 
     if (!product) {
-      return res.status(404).send("Product not found.");
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
     }
 
     const categories = await getAllCategories();
 
-    res.render("products/form", {
+    return res.render("products/form", {
       user: req.session.user,
       product,
       categories,
       error: null
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }
 
 export async function editProduct(req, res, next) {
   try {
-    if (!validProduct(req.body)) {
-      const categories = await getAllCategories();
-
-      return res.status(400).render("products/form", {
-        user: req.session.user,
-        product: { ...req.body, id: req.params.id },
-        categories,
-        error: "Enter valid product information."
+    if (!isValidId(req.params.id)) {
+      return res.status(404).render("errors/404", {
+        user: req.session.user
       });
     }
 
-    const product = await updateProduct(req.params.id, req.body);
+    if (!validProduct(req.body)) {
+      return await renderProductForm(
+        req,
+        res,
+        { ...req.body, id: req.params.id },
+        400,
+        "Enter valid product information. Check the name, quantity, price, category, and stock threshold."
+      );
+    }
+
+    const productData = normalizeProductData(req.body);
+
+    const product = await updateProduct(
+      req.params.id,
+      productData
+    );
 
     if (!product) {
-      return res.status(404).send("Product not found.");
-    }
-
-    res.redirect("/products");
-  } catch (error) {
-    if (error.code === "23505") {
-      const categories = await getAllCategories();
-
-      return res.status(409).render("products/form", {
-        user: req.session.user,
-        product: { ...req.body, id: req.params.id },
-        categories,
-        error: "That SKU is already in use."
+      return res.status(404).render("errors/404", {
+        user: req.session.user
       });
     }
 
-    next(error);
+    return res.redirect("/products");
+  } catch (error) {
+    if (error.code === "23505") {
+      return await renderProductForm(
+        req,
+        res,
+        { ...req.body, id: req.params.id },
+        409,
+        "That SKU is already in use."
+      );
+    }
+
+    if (error.code === "23503") {
+      return await renderProductForm(
+        req,
+        res,
+        { ...req.body, id: req.params.id },
+        400,
+        "The selected category is no longer available. Please select another category."
+      );
+    }
+
+    return next(error);
   }
 }
 
 export async function removeProduct(req, res, next) {
   try {
+    if (!isValidId(req.params.id)) {
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
+    }
+
     const product = await deleteProduct(req.params.id);
 
     if (!product) {
-      return res.status(404).send("Product not found.");
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
     }
 
-    res.redirect("/products");
+    return res.redirect("/products");
   } catch (error) {
     if (error.code === "23503" || error.code === "23001") {
       try {
         const products = await getAllProducts();
-        const stats = calculateProductStats(products);
 
         return res.status(409).render("products/index", {
           user: req.session.user,
           products,
-          stats,
+          stats: calculateProductStats(products),
           error:
             "This product cannot be deleted because it is associated with an existing request."
         });
@@ -183,6 +288,6 @@ export async function removeProduct(req, res, next) {
       }
     }
 
-    next(error);
+    return next(error);
   }
 }

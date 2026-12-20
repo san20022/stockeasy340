@@ -11,8 +11,16 @@ import {
   assignRequest,
   getRequestForEdit,
   updateCustomerRequest,
-  cancelCustomerRequest
+  cancelCustomerRequest,
+  deleteCustomerRequest
 } from "../models/requestModel.js";
+
+const ALLOWED_STATUSES = [
+  "submitted",
+  "in_progress",
+  "completed",
+  "cancelled"
+];
 
 function getRequestStats(requests) {
   return {
@@ -24,72 +32,110 @@ function getRequestStats(requests) {
   };
 }
 
+function parseRequestItems(body) {
+  const productIds = Array.isArray(body?.product_id)
+    ? body.product_id
+    : [body?.product_id];
+
+  const quantities = Array.isArray(body?.quantity)
+    ? body.quantity
+    : [body?.quantity];
+
+  if (
+    productIds.length === 0 ||
+    productIds.length !== quantities.length ||
+    productIds.some(id => id === undefined || id === "") ||
+    quantities.some(quantity => quantity === undefined || quantity === "")
+  ) {
+    return null;
+  }
+
+  const items = productIds.map((id, index) => ({
+    product_id: Number(id),
+    quantity: Number(quantities[index])
+  }));
+
+  const valid = items.every(item =>
+    Number.isSafeInteger(item.product_id) &&
+    item.product_id > 0 &&
+    Number.isSafeInteger(item.quantity) &&
+    item.quantity > 0
+  );
+
+  const uniqueProducts = new Set(
+    items.map(item => item.product_id)
+  );
+
+  return valid && uniqueProducts.size === items.length
+    ? items
+    : null;
+}
+
+function validRequestId(id) {
+  const requestId = Number(id);
+  return Number.isSafeInteger(requestId) && requestId > 0;
+}
+
+function errorMessage(error, fallback) {
+  return typeof error?.message === "string" && error.message.trim()
+    ? error.message
+    : fallback;
+}
+
 export async function showNewRequest(req, res, next) {
   try {
     const products = await getAvailableProducts();
 
-    res.render("requests/new", {
+    return res.render("requests/new", {
       user: req.session.user,
       products,
       error: null
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }
 
 export async function submitRequest(req, res, next) {
   try {
-    const productIds = Array.isArray(req.body.product_id)
-      ? req.body.product_id
-      : [req.body.product_id];
+    const items = parseRequestItems(req.body);
 
-    const quantities = Array.isArray(req.body.quantity)
-      ? req.body.quantity
-      : [req.body.quantity];
-
-    const items = productIds.map((id, index) => ({
-      product_id: Number(id),
-      quantity: Number(quantities[index])
-    }));
-
-    if (
-      items.length === 0 ||
-      items.some(item =>
-        !Number.isInteger(item.product_id) ||
-        item.product_id <= 0 ||
-        !Number.isInteger(item.quantity) ||
-        item.quantity <= 0
-      )
-    ) {
+    if (!items) {
       const products = await getAvailableProducts();
 
       return res.status(400).render("requests/new", {
         user: req.session.user,
         products,
-        error: "Select valid products and quantities."
+        error: "Select valid products and quantities. Each product can only be selected once."
       });
     }
 
     await createRequest(
       req.session.user.id,
       items,
-      req.body.notes
+      req.body?.notes
     );
 
-    res.redirect("/requests");
+    return res.redirect("/requests");
   } catch (error) {
-    if (error.message.toLowerCase().includes("inventory")) {
-      const products = await getAvailableProducts();
+    if (
+      error.message?.toLowerCase().includes("inventory") ||
+      error.message?.toLowerCase().includes("product")
+    ) {
+      try {
+        const products = await getAvailableProducts();
 
-      return res.status(400).render("requests/new", {
-        user: req.session.user,
-        products,
-        error: error.message
-      });
+        return res.status(400).render("requests/new", {
+          user: req.session.user,
+          products,
+          error: error.message
+        });
+      } catch (renderError) {
+        return next(renderError);
+      }
     }
 
-    next(error);
+    return next(error);
   }
 }
 
@@ -97,26 +143,33 @@ export async function showCustomerRequests(req, res, next) {
   try {
     const requests = await getCustomerRequests(req.session.user.id);
 
-    res.render("requests/index", {
+    return res.render("requests/index", {
       requests,
       user: req.session.user,
       stats: getRequestStats(requests)
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }
 
-// Display the edit form for a customer's own request.
 export async function showEditRequest(req, res, next) {
   try {
+    if (!validRequestId(req.params.id)) {
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
+    }
+
     const request = await getRequestForEdit(
       req.params.id,
       req.session.user.id
     );
 
     if (!request) {
-      return res.status(404).send("Request not found.");
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
     }
 
     if (request.status !== "submitted") {
@@ -127,44 +180,30 @@ export async function showEditRequest(req, res, next) {
 
     const products = await getAvailableProducts();
 
-    res.render("requests/edit", {
+    return res.render("requests/edit", {
       user: req.session.user,
       request,
       products,
       error: null
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }
 
-// Save changes to a customer's own request.
 export async function editCustomerRequest(req, res, next) {
   try {
-    const productIds = Array.isArray(req.body.product_id)
-      ? req.body.product_id
-      : [req.body.product_id];
+    if (!validRequestId(req.params.id)) {
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
+    }
 
-    const quantities = Array.isArray(req.body.quantity)
-      ? req.body.quantity
-      : [req.body.quantity];
+    const items = parseRequestItems(req.body);
 
-    const items = productIds.map((id, index) => ({
-      product_id: Number(id),
-      quantity: Number(quantities[index])
-    }));
-
-    if (
-      items.length === 0 ||
-      items.some(item =>
-        !Number.isInteger(item.product_id) ||
-        item.product_id <= 0 ||
-        !Number.isInteger(item.quantity) ||
-        item.quantity <= 0
-      )
-    ) {
+    if (!items) {
       return res.status(400).send(
-        "Select valid products and quantities."
+        "Select valid products and quantities. Each product can only be selected once."
       );
     }
 
@@ -172,46 +211,90 @@ export async function editCustomerRequest(req, res, next) {
       req.params.id,
       req.session.user.id,
       items,
-      req.body.notes
+      req.body?.notes
     );
 
-    res.redirect("/requests");
+    return res.redirect("/requests");
   } catch (error) {
-    if (error.message.includes("not found")) {
-      return res.status(404).send(error.message);
+    if (error.message?.toLowerCase().includes("not found")) {
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
     }
 
     if (
-      error.message.includes("submitted") ||
-      error.message.includes("inventory") ||
-      error.message.includes("required")
+      error.message?.toLowerCase().includes("submitted") ||
+      error.message?.toLowerCase().includes("inventory") ||
+      error.message?.toLowerCase().includes("required") ||
+      error.message?.toLowerCase().includes("product")
     ) {
       return res.status(400).send(error.message);
     }
 
-    next(error);
+    return next(error);
   }
 }
 
-// Cancel a customer's own submitted request.
 export async function cancelCustomerRequestAction(req, res, next) {
   try {
+    if (!validRequestId(req.params.id)) {
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
+    }
+
     await cancelCustomerRequest(
       req.params.id,
       req.session.user.id
     );
 
-    res.redirect("/requests");
+    return res.redirect("/requests");
   } catch (error) {
-    if (error.message.includes("not found")) {
-      return res.status(404).send(error.message);
+    if (error.message?.toLowerCase().includes("not found")) {
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
     }
 
-    if (error.message.includes("cancelled")) {
+    if (error.message?.toLowerCase().includes("cancelled")) {
       return res.status(400).send(error.message);
     }
 
-    next(error);
+    return next(error);
+  }
+}
+
+// Permanently delete a customer's own eligible request.
+export async function deleteCustomerRequestAction(req, res, next) {
+  try {
+    if (!validRequestId(req.params.id)) {
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
+    }
+
+    await deleteCustomerRequest(
+      req.params.id,
+      req.session.user.id
+    );
+
+    return res.redirect("/requests");
+  } catch (error) {
+    if (error.message?.toLowerCase().includes("not found")) {
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
+    }
+
+    if (
+      error.message?.toLowerCase().includes("submitted") ||
+      error.message?.toLowerCase().includes("cancelled") ||
+      error.message?.toLowerCase().includes("cannot delete")
+    ) {
+      return res.status(400).send(error.message);
+    }
+
+    return next(error);
   }
 }
 
@@ -220,7 +303,7 @@ export async function showAllRequests(req, res, next) {
     const requests = await getAllRequests();
     const employees = await getEmployees();
 
-    res.render("requests/admin", {
+    return res.render("requests/admin", {
       requests,
       employees,
       user: req.session.user,
@@ -228,16 +311,26 @@ export async function showAllRequests(req, res, next) {
       error: req.query.error || null
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }
 
 export async function assignRequestToEmployee(req, res, next) {
   try {
-    const employeeId = Number(req.body.employee_id);
+    if (!validRequestId(req.params.id)) {
+      return res.redirect(
+        "/requests/manage?error=" +
+        encodeURIComponent("Invalid request.")
+      );
+    }
 
-    if (!Number.isInteger(employeeId) || employeeId <= 0) {
-      return res.status(400).send("Select a valid employee.");
+    const employeeId = Number(req.body?.employee_id);
+
+    if (!Number.isSafeInteger(employeeId) || employeeId <= 0) {
+      return res.redirect(
+        "/requests/manage?error=" +
+        encodeURIComponent("Select a valid employee.")
+      );
     }
 
     await assignRequest(
@@ -246,26 +339,34 @@ export async function assignRequestToEmployee(req, res, next) {
       req.session.user.id
     );
 
-    res.redirect("/requests/manage");
+    return res.redirect("/requests/manage");
   } catch (error) {
-    next(error);
+    console.error("REQUEST ASSIGNMENT ERROR:", error.message);
+
+    return res.redirect(
+      "/requests/manage?error=" +
+      encodeURIComponent(
+        errorMessage(error, "Unable to assign this request.")
+      )
+    );
   }
 }
 
 export async function changeRequestStatus(req, res, next) {
   try {
-    const allowed = [
-      "submitted",
-      "in_progress",
-      "completed",
-      "cancelled"
-    ];
-
-    const status = req.body.status;
-
-    if (!allowed.includes(status)) {
+    if (!validRequestId(req.params.id)) {
       return res.redirect(
-        "/requests/manage?error=Invalid%20request%20status."
+        "/requests/manage?error=" +
+        encodeURIComponent("Invalid request.")
+      );
+    }
+
+    const status = req.body?.status;
+
+    if (!ALLOWED_STATUSES.includes(status)) {
+      return res.redirect(
+        "/requests/manage?error=" +
+        encodeURIComponent("Invalid request status.")
       );
     }
 
@@ -275,24 +376,33 @@ export async function changeRequestStatus(req, res, next) {
       req.session.user.id
     );
 
-    res.redirect("/requests/manage");
+    return res.redirect("/requests/manage");
   } catch (error) {
     console.error("REQUEST STATUS UPDATE ERROR:", error.message);
 
-    const message = encodeURIComponent(
-      error.message || "Unable to update request status."
+    return res.redirect(
+      "/requests/manage?error=" +
+      encodeURIComponent(
+        errorMessage(error, "Unable to update request status.")
+      )
     );
-
-    res.redirect(`/requests/manage?error=${message}`);
   }
 }
 
 export async function showRequestHistory(req, res, next) {
   try {
+    if (!validRequestId(req.params.id)) {
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
+    }
+
     const request = await getRequestById(req.params.id);
 
     if (!request) {
-      return res.status(404).send("Request not found.");
+      return res.status(404).render("errors/404", {
+        user: req.session.user
+      });
     }
 
     const user = req.session.user;
@@ -306,13 +416,13 @@ export async function showRequestHistory(req, res, next) {
 
     const history = await getRequestHistory(req.params.id);
 
-    res.render("requests/history", {
+    return res.render("requests/history", {
       history,
       requestId: req.params.id,
       isStaff,
       user
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 }

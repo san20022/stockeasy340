@@ -21,6 +21,7 @@
                     </h1>
                     <p>Here is an overview of your account and inventory activity.</p>
                 </div>
+
                 <span class="role-badge">
                     <%= user.role %>
                 </span>
@@ -33,7 +34,7 @@
                     <article class="stat-card">
                         <span class="stat-label">Total Products</span>
                         <strong>
-                            <%= stats.total_products %>
+                            <%= stats.total_products ?? 0 %>
                         </strong>
                         <span class="stat-description">Products in inventory</span>
                     </article>
@@ -41,7 +42,7 @@
                     <article class="stat-card warning-card">
                         <span class="stat-label">Low Stock</span>
                         <strong>
-                            <%= stats.low_stock %>
+                            <%= stats.low_stock ?? 0 %>
                         </strong>
                         <span class="stat-description">At or below stock threshold</span>
                     </article>
@@ -49,7 +50,7 @@
                     <article class="stat-card danger-card">
                         <span class="stat-label">Out of Stock</span>
                         <strong>
-                            <%= stats.out_of_stock %>
+                            <%= stats.out_of_stock ?? 0 %>
                         </strong>
                         <span class="stat-description">Zero quantity</span>
                     </article>
@@ -57,7 +58,7 @@
                     <article class="stat-card">
                         <span class="stat-label">Pending Requests</span>
                         <strong>
-                            <%= stats.submitted + stats.in_progress %>
+                            <%= (Number(stats.submitted) || 0) + (Number(stats.in_progress) || 0) %>
                         </strong>
                         <span class="stat-description">Submitted or in progress</span>
                     </article>
@@ -66,7 +67,7 @@
                         <article class="stat-card">
                             <span class="stat-label">Registered Users</span>
                             <strong>
-                                <%= stats.total_users %>
+                                <%= stats.total_users ?? 0 %>
                             </strong>
                             <span class="stat-description">All user accounts</span>
                         </article>
@@ -78,33 +79,35 @@
                     <h2>Request Overview</h2>
 
                     <div class="status-grid">
+
                         <div class="status-item">
                             <span>Submitted</span>
                             <strong>
-                                <%= stats.submitted %>
+                                <%= stats.submitted ?? 0 %>
                             </strong>
                         </div>
 
                         <div class="status-item">
                             <span>In Progress</span>
                             <strong>
-                                <%= stats.in_progress %>
+                                <%= stats.in_progress ?? 0 %>
                             </strong>
                         </div>
 
                         <div class="status-item">
                             <span>Completed</span>
                             <strong>
-                                <%= stats.completed %>
+                                <%= stats.completed ?? 0 %>
                             </strong>
                         </div>
 
                         <div class="status-item">
                             <span>Cancelled</span>
                             <strong>
-                                <%= stats.cancelled %>
+                                <%= stats.cancelled ?? 0 %>
                             </strong>
                         </div>
+
                     </div>
                 </section>
 
@@ -115,28 +118,28 @@
                         <article class="stat-card">
                             <span class="stat-label">My Requests</span>
                             <strong>
-                                <%= stats.total_requests %>
+                                <%= stats.total_requests ?? 0 %>
                             </strong>
                         </article>
 
                         <article class="stat-card warning-card">
                             <span class="stat-label">Submitted</span>
                             <strong>
-                                <%= stats.submitted %>
+                                <%= stats.submitted ?? 0 %>
                             </strong>
                         </article>
 
                         <article class="stat-card">
                             <span class="stat-label">In Progress</span>
                             <strong>
-                                <%= stats.in_progress %>
+                                <%= stats.in_progress ?? 0 %>
                             </strong>
                         </article>
 
                         <article class="stat-card">
                             <span class="stat-label">Completed</span>
                             <strong>
-                                <%= stats.completed %>
+                                <%= stats.completed ?? 0 %>
                             </strong>
                         </article>
 
@@ -189,12 +192,18 @@
                                                         <span>Manage accounts and roles</span>
                                                     </a>
 
+                                                    <a href="/admin/categories" class="action-card">
+                                                        <strong>Manage Categories</strong>
+                                                        <span>Create and organize product categories</span>
+                                                    </a>
+
                                                     <% } %>
 
                             </div>
                         </section>
 
         </main>
+
 </body>
 
 </html>

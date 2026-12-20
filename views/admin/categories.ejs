@@ -38,14 +38,17 @@
       margin-bottom: 1rem;
     }
 
-    .category-edit label {
+    .category-edit label,
+    .category-card form label {
       display: block;
       margin: 0.75rem 0 0.25rem;
       font-weight: 600;
     }
 
     .category-edit input,
-    .category-edit textarea {
+    .category-edit textarea,
+    .category-card form input,
+    .category-card form textarea {
       width: 100%;
       padding: 0.65rem;
       border: 1px solid #ccc;
@@ -53,7 +56,8 @@
       box-sizing: border-box;
     }
 
-    .category-edit textarea {
+    .category-edit textarea,
+    .category-card form textarea {
       min-height: 80px;
       resize: vertical;
     }
@@ -80,6 +84,10 @@
       background: #ffebee;
       color: #b71c1c;
     }
+
+    .category-card form {
+      margin-top: 1rem;
+    }
   </style>
 </head>
 
@@ -99,13 +107,13 @@
         </div>
       </section>
 
-      <% if (success) { %>
+      <% if (typeof success !=="undefined" && success) { %>
         <div class="success-message" role="status">
           <%= success %>
         </div>
         <% } %>
 
-          <% if (error) { %>
+          <% if (typeof error !=="undefined" && error) { %>
             <div class="error-message" role="alert">
               <%= error %>
             </div>
@@ -123,10 +131,12 @@
                 <form action="/admin/categories" method="POST">
 
                   <label for="name">Category Name</label>
-                  <input type="text" id="name" name="name" required maxlength="100" placeholder="Enter category name">
+                  <input type="text" id="name" name="name" required minlength="2" maxlength="100"
+                    placeholder="Enter category name">
 
                   <label for="description">Description</label>
-                  <textarea id="description" name="description" placeholder="Enter category description"></textarea>
+                  <textarea id="description" name="description" maxlength="500"
+                    placeholder="Enter category description"></textarea>
 
                   <button type="submit" class="primary-action">
                     Add Category
@@ -184,17 +194,17 @@
                               </label>
 
                               <input type="text" id="name-<%= category.id %>" name="name" value="<%= category.name %>"
-                                required maxlength="100">
+                                required minlength="2" maxlength="100">
 
                               <label for="description-<%= category.id %>">
                                 Description
                               </label>
 
-                              <textarea id="description-<%= category.id %>"
-                                name="description"><%= category.description || "" %></textarea>
+                              <textarea id="description-<%= category.id %>" name="description"
+                                maxlength="500"><%= category.description || "" %></textarea>
 
                               <div class="category-actions">
-                                <button type="submit">
+                                <button type="submit" class="primary-action">
                                   Save Changes
                                 </button>
                               </div>
@@ -204,7 +214,7 @@
                           </details>
 
                           <form action="/admin/categories/<%= category.id %>/delete" method="POST"
-                            onsubmit="return confirm('Are you sure you want to delete this category?');">
+                            onsubmit="return confirm('Are you sure you want to delete this category? Products assigned to this category may prevent deletion.');">
 
                             <button type="submit" class="small-danger-button">
                               Delete Category
@@ -214,7 +224,7 @@
 
                         </article>
 
-                        <% }); %>
+                        <% }) %>
 
                     </div>
 

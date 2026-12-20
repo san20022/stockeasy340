@@ -10,165 +10,149 @@
 
 <body class="dashboard-page">
 
-    <header class="topbar">
-        <a href="/dashboard" class="brand">StockEasy</a>
+    <%- include("../partials/header", { user, currentPage: "requests" }) %>
 
-        <nav class="main-nav">
-            <a href="/dashboard">Dashboard</a>
-            <a href="/products">Inventory</a>
-            <a href="/requests" class="active">My Requests</a>
-            <a href="/requests/new">New Request</a>
-        </nav>
+        <main class="dashboard-container">
 
-        <div class="user-menu">
-            <span>
-                <%= user.full_name %>
-            </span>
-            <span class="role-label">
-                <%= user.role %>
-            </span>
+            <section class="request-heading">
+                <div>
+                    <p class="eyebrow">CUSTOMER PORTAL</p>
+                    <h1>Edit Product Request #<%= request.id %>
+                    </h1>
+                    <p class="page-description">
+                        Update the product, quantity, or notes for your request.
+                    </p>
+                </div>
+            </section>
 
-            <form action="/logout" method="POST">
-                <button type="submit" class="button-secondary">
-                    Logout
-                </button>
-            </form>
-        </div>
-    </header>
+            <section class="new-request-layout">
 
-    <main class="dashboard-container">
+                <div class="request-form-panel">
 
-        <section class="request-heading">
-            <div>
-                <p class="eyebrow">CUSTOMER PORTAL</p>
-                <h1>Edit Product Request #<%= request.id %>
-                </h1>
-                <p class="page-description">
-                    Update the product, quantity, or notes for your request.
-                </p>
-            </div>
-        </section>
-
-        <section class="new-request-layout">
-
-            <div class="request-form-panel">
-
-                <div class="request-panel-heading">
-                    <div>
-                        <h2>Request Information</h2>
-                        <p>Make your changes below.</p>
+                    <div class="request-panel-heading">
+                        <div>
+                            <h2>Request Information</h2>
+                            <p>Make your changes below.</p>
+                        </div>
                     </div>
+
+                    <% if (error) { %>
+                        <div class="error request-error" role="alert">
+                            <%= error %>
+                        </div>
+                        <% } %>
+
+                            <% if (request.items && request.items.length> 0) { %>
+
+                                <% const currentItem=request.items[0]; %>
+
+                                    <form action="/requests/<%= request.id %>/edit" method="POST"
+                                        class="new-request-form">
+
+                                        <label for="product_id">Select Product</label>
+
+                                        <select id="product_id" name="product_id" required>
+
+                                            <% if (!products.some(product=> Number(product.id) ===
+                                                Number(currentItem.product_id))) { %>
+
+                                                <option value="<%= currentItem.product_id %>" selected>
+                                                    <%= currentItem.product_name %> — No longer available
+                                                </option>
+
+                                                <% } %>
+
+                                                    <% products.forEach(product=> { %>
+
+                                                        <option value="<%= product.id %>"
+                                                            <%=Number(product.id)===Number(currentItem.product_id)
+                                                            ? "selected" : "" %>>
+                                                            <%= product.name %> — Available: <%= product.quantity %>
+                                                        </option>
+
+                                                        <% }) %>
+
+                                        </select>
+
+                                        <p class="form-help">
+                                            Products with available inventory are listed above.
+                                        </p>
+
+                                        <label for="quantity">Requested Quantity</label>
+
+                                        <input id="quantity" type="number" name="quantity" min="1" step="1" required
+                                            value="<%= currentItem.quantity %>">
+
+                                        <p class="form-help">
+                                            Current requested quantity: <%= currentItem.quantity %>
+                                        </p>
+
+                                        <label for="notes">Additional Notes</label>
+
+                                        <textarea id="notes" name="notes" rows="5" maxlength="2000"
+                                            placeholder="Add any additional information about your request..."><%= request.notes || "" %></textarea>
+
+                                        <p class="form-help">
+                                            Optional: Update any details that may help process your request.
+                                        </p>
+
+                                        <div class="request-form-actions">
+
+                                            <button type="submit" class="primary-action">
+                                                Save Changes
+                                            </button>
+
+                                            <a href="/requests" class="cancel-link">
+                                                Cancel
+                                            </a>
+
+                                        </div>
+
+                                    </form>
+
+                                    <% } else { %>
+
+                                        <div class="empty-state">
+                                            <h3>No products found</h3>
+                                            <p>This request does not contain any products to edit.</p>
+                                            <a href="/requests" class="primary-action">
+                                                Back to My Requests
+                                            </a>
+                                        </div>
+
+                                        <% } %>
+
                 </div>
 
-                <% if (error) { %>
-                    <div class="error request-error" role="alert">
-                        <%= error %>
-                    </div>
-                    <% } %>
+                <aside class="request-information-card">
 
-                        <% if (request.items.length> 0) { %>
+                    <div class="information-icon">i</div>
 
-                            <% const currentItem=request.items[0]; %>
+                    <h3>Editing your request</h3>
 
-                                <form action="/requests/<%= request.id %>/edit" method="POST" class="new-request-form">
+                    <ul>
+                        <li>Review the selected product.</li>
+                        <li>Update the requested quantity.</li>
+                        <li>Make sure the new quantity is available.</li>
+                        <li>Update your notes if necessary.</li>
+                    </ul>
 
-                                    <label for="product_id">Select Product</label>
+                    <div class="information-divider"></div>
 
-                                    <select id="product_id" name="product_id" required>
+                    <p>
+                        You can edit a request while its status is Submitted.
+                        Once processing begins, the request can no longer be edited.
+                    </p>
 
-                                        <% if (!products.some(product=> Number(product.id) ===
-                                            Number(currentItem.product_id))) { %>
-                                            <option value="<%= currentItem.product_id %>" selected>
-                                                <%= currentItem.product_name %> — No longer available
-                                            </option>
-                                            <% } %>
+                    <a href="/requests" class="history-link">
+                        View My Requests
+                    </a>
 
-                                                <% products.forEach(product=> { %>
-                                                    <option value="<%= product.id %>"
-                                                        <%=Number(product.id)===Number(currentItem.product_id)
-                                                        ? "selected" : "" %>
-                                                        >
-                                                        <%= product.name %> — Available: <%= product.quantity %>
-                                                    </option>
-                                                    <% }) %>
+                </aside>
 
-                                    </select>
+            </section>
 
-                                    <p class="form-help">
-                                        Products with available inventory are listed above.
-                                    </p>
-
-                                    <label for="quantity">Requested Quantity</label>
-
-                                    <input id="quantity" type="number" name="quantity" min="1" step="1" required
-                                        value="<%= currentItem.quantity %>">
-
-                                    <p class="form-help">
-                                        Current requested quantity: <%= currentItem.quantity %>
-                                    </p>
-
-                                    <label for="notes">Additional Notes</label>
-
-                                    <textarea id="notes" name="notes" rows="5" maxlength="1000"
-                                        placeholder="Add any additional information about your request..."><%= request.notes || "" %></textarea>
-
-                                    <p class="form-help">
-                                        Optional: Update any details that may help process your request.
-                                    </p>
-
-                                    <div class="request-form-actions">
-                                        <button type="submit" class="primary-action">
-                                            Save Changes
-                                        </button>
-
-                                        <a href="/requests" class="cancel-link">
-                                            Cancel
-                                        </a>
-                                    </div>
-
-                                </form>
-
-                                <% } else { %>
-
-                                    <div class="empty-state">
-                                        <h3>No products found</h3>
-                                        <p>This request does not contain any products to edit.</p>
-                                        <a href="/requests" class="primary-action">
-                                            Back to My Requests
-                                        </a>
-                                    </div>
-
-                                    <% } %>
-
-            </div>
-
-            <aside class="request-information-card">
-                <div class="information-icon">i</div>
-
-                <h3>Editing your request</h3>
-
-                <ul>
-                    <li>Review the selected product.</li>
-                    <li>Update the requested quantity.</li>
-                    <li>Make sure the new quantity is available.</li>
-                    <li>Update your notes if necessary.</li>
-                </ul>
-
-                <div class="information-divider"></div>
-
-                <p>
-                    You can edit a request while its status is Submitted.
-                    Once processing begins, the request can no longer be edited.
-                </p>
-
-                <a href="/requests" class="history-link">
-                    View My Requests
-                </a>
-            </aside>
-
-        </section>
-
-    </main>
+        </main>
 
 </body>
 

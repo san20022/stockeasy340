@@ -11,6 +11,11 @@ import adminRoutes from "./routes/adminRoutes.js";
 import requestRoutes from "./routes/requestRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
 
+import {
+  notFoundHandler,
+  errorHandler
+} from "./middleware/errorHandler.js";
+
 dotenv.config();
 
 const app = express();
@@ -74,13 +79,13 @@ app.get("/health", async (req, res, next) => {
   try {
     const result = await pool.query("SELECT NOW()");
 
-    res.json({
+    return res.json({
       status: "OK",
       database: "Connected",
       time: result.rows[0].now
     });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 });
 
@@ -91,31 +96,9 @@ app.use("/products", productRoutes);
 app.use("/admin", adminRoutes);
 app.use("/requests", requestRoutes);
 
-// 404 handler
-app.use((req, res) => {
-  console.warn(`PAGE NOT FOUND: ${req.method} ${req.path}`);
-
-  res.status(404).render("errors/404", {
-    user: req.session?.user || null
-  });
-});
-
-// Global error handler
-app.use((error, req, res, next) => {
-  console.error("APPLICATION ERROR:", {
-    method: req.method,
-    path: req.path,
-    message: error.message
-  });
-
-  if (res.headersSent) {
-    return next(error);
-  }
-
-  res.status(500).render("errors/500", {
-    user: req.session?.user || null
-  });
-});
+// Centralized 404 and error handling
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 // Start server
 app.listen(PORT, () => {

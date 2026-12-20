@@ -17,6 +17,7 @@ import {
 
 const router = express.Router();
 
+// All admin routes require authentication and administrator access.
 router.use(requireAuth, requireRole("admin"));
 
 // Category management

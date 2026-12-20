@@ -8,7 +8,8 @@
   <link rel="stylesheet" href="/css/styles.css">
 
   <style>
-    .request-cancel-button {
+    .request-cancel-button,
+    .request-delete-button {
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -23,7 +24,8 @@
       transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    .request-cancel-button:hover {
+    .request-cancel-button:hover,
+    .request-delete-button:hover {
       background-color: #dc2626;
       color: #ffffff;
     }
@@ -161,11 +163,9 @@
 
           <div class="empty-state">
             <h3>You have no requests yet</h3>
-
             <p>
               Browse the inventory and submit your first product request.
             </p>
-
             <a href="/requests/new" class="primary-action">
               Create Your First Request
             </a>
@@ -190,6 +190,7 @@
                 </thead>
 
                 <tbody>
+
                   <% requests.forEach(request=> { %>
 
                     <tr>
@@ -201,6 +202,7 @@
                       </td>
 
                       <td class="requested-products">
+
                         <% if (request.requested_products && request.requested_products.length> 0) { %>
 
                           <% request.requested_products.forEach(item=> { %>
@@ -230,6 +232,7 @@
                                 </span>
 
                                 <% } %>
+
                       </td>
 
                       <td>
@@ -250,7 +253,8 @@
 
                       <td>
                         <span class="request-status status-<%= request.status %>">
-                          <%= request.status.replace("_", " " ) %>
+                          <%= String(request.status || "" ) .replace(/_/g, " " ) .replace(/\b\w/g, letter=>
+                            letter.toUpperCase()) %>
                         </span>
                       </td>
 
@@ -269,9 +273,9 @@
                       </td>
 
                       <td>
-                        <% if (request.status==="submitted" ) { %>
+                        <div class="request-actions">
 
-                          <div class="request-actions">
+                          <% if (request.status==="submitted" ) { %>
 
                             <a href="/requests/<%= request.id %>/edit" class="history-link">
                               Edit
@@ -286,20 +290,36 @@
 
                             </form>
 
-                          </div>
-
-                          <% } else { %>
-
-                            <span class="form-help">
-                              No actions available
-                            </span>
-
                             <% } %>
+
+                              <% if (request.status==="submitted" || request.status==="cancelled" ) { %>
+
+                                <form action="/requests/<%= request.id %>/delete" method="POST"
+                                  onsubmit="return confirm('Are you sure you want to permanently delete this request? This action cannot be undone.');">
+
+                                  <button type="submit" class="request-delete-button">
+                                    Delete
+                                  </button>
+
+                                </form>
+
+                                <% } %>
+
+                                  <% if (request.status !=="submitted" && request.status !=="cancelled" ) { %>
+
+                                    <span class="form-help">
+                                      No actions available
+                                    </span>
+
+                                    <% } %>
+
+                        </div>
                       </td>
 
                     </tr>
 
                     <% }) %>
+
                 </tbody>
 
               </table>

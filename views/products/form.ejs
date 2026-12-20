@@ -16,7 +16,6 @@
 
     <main class="dashboard-container">
 
-      <!-- Page heading -->
       <section class="form-page-heading">
         <div>
           <p class="eyebrow">STOCKEASY MANAGEMENT</p>
@@ -32,7 +31,6 @@
         </div>
       </section>
 
-      <!-- Product form -->
       <section class="product-form-panel">
 
         <div class="form-panel-heading">
@@ -44,7 +42,7 @@
           <span class="form-required-note">* Required fields</span>
         </div>
 
-        <% if (error) { %>
+        <% if (typeof error !=="undefined" && error) { %>
           <div class="form-error" role="alert">
             <strong>Unable to save product</strong>
             <p>
@@ -58,13 +56,13 @@
 
               <div class="form-field full-width">
                 <label for="name">Product Name *</label>
-                <input type="text" id="name" name="name" maxlength="150" placeholder="Example: Office Paper"
-                  value="<%= product?.name || '' %>" required>
+                <input type="text" id="name" name="name" minlength="2" maxlength="100"
+                  placeholder="Example: Office Paper" value="<%= product?.name || '' %>" required>
               </div>
 
               <div class="form-field full-width">
                 <label for="description">Description</label>
-                <textarea id="description" name="description" rows="4"
+                <textarea id="description" name="description" rows="4" maxlength="1000"
                   placeholder="Enter a product description..."><%= product?.description || '' %></textarea>
               </div>
 

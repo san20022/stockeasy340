@@ -39,6 +39,7 @@ The system is built using Node.js, Express.js, PostgreSQL, and EJS, following th
 - Environment-based configuration.
 - HTTP-only session cookies.
 - Secure session cookie configuration in production.
+- User role verification on protected requests.
 
 ### Administrator
 
@@ -67,10 +68,26 @@ The system is built using Node.js, Express.js, PostgreSQL, and EJS, following th
 - View personal requests.
 - Edit submitted requests.
 - Cancel submitted requests.
+- Delete eligible requests.
 - Track request status.
 - Review request activity history.
 
-Customers can edit or cancel requests while they remain in the submitted status. Requests that are already in progress or completed cannot be cancelled through the customer interface.
+Customers can edit or cancel requests while they remain in the submitted status. Customers can delete eligible requests that are submitted or cancelled. Requests that are in progress or completed cannot be edited or cancelled through the customer interface.
+
+## Demo Accounts
+
+The following accounts are provided for testing the application's role-based functionality.
+
+**These are demonstration credentials created exclusively for this project. They are not personal account credentials.**
+
+| User | Email | Role | Password |
+|---|---|---|---|
+| Luis | sanrojas@gmail.com | Customer | 12081208 |
+| Luis Rojas | luisrojas@gmail.com | Employee | 12081208 |
+| Luis Sanchez | san20022@byui.edu | Customer | 12081208 |
+| Luis | sanchezwor@gmail.com | Administrator | P@$$w0rd! |
+
+Use these accounts to test the different permissions and features available to each role.
 
 ## Database Design
 
@@ -160,6 +177,8 @@ stockeasy340/
 ├── views/
 │   ├── admin/
 │   ├── auth/
+│   ├── errors/
+│   ├── partials/
 │   ├── products/
 │   ├── requests/
 │   └── dashboard.ejs
@@ -273,12 +292,13 @@ The application uses PostgreSQL for application data and session storage.
 - EJS escapes displayed user-provided values.
 - Environment variables protect sensitive configuration.
 - Application logs avoid displaying user email addresses and session identifiers.
+- User roles are refreshed from the database when accessing protected routes.
 
 ## Known Limitations
 
-- Test account credentials for the administrator, employee, and customer roles are not currently documented in this README.
-- Customer request cancellation changes the request status to cancelled rather than permanently deleting the request and its history.
-- The application currently uses basic text responses for its 404 and 500 error pages.
+- Demo account credentials are intended exclusively for project evaluation and testing.
+- Customer requests that are already in progress or completed cannot be edited, cancelled, or deleted through the customer interface.
+- Deleting an eligible request permanently removes its associated request items and history records. Cancelling a request instead preserves its activity history.
 
 ## Repository
 

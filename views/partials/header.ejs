@@ -10,7 +10,7 @@
             Inventory
         </a>
 
-        <% if (user.role==="customer" ) { %>
+        <% if (user && user.role==="customer" ) { %>
             <a href="/requests" class="<%= currentPage === 'requests' ? 'active' : '' %>">
                 My Requests
             </a>
@@ -20,13 +20,13 @@
             </a>
             <% } %>
 
-                <% if (user.role==="admin" || user.role==="employee" ) { %>
+                <% if (user && (user.role==="admin" || user.role==="employee" )) { %>
                     <a href="/requests/manage" class="<%= currentPage === 'manage-requests' ? 'active' : '' %>">
                         Manage Requests
                     </a>
                     <% } %>
 
-                        <% if (user.role==="admin" ) { %>
+                        <% if (user && user.role==="admin" ) { %>
                             <a href="/admin/categories" class="<%= currentPage === 'categories' ? 'active' : '' %>">
                                 Categories
                             </a>
@@ -37,19 +37,21 @@
                             <% } %>
     </nav>
 
-    <div class="user-menu">
-        <span>
-            <%= user.full_name %>
-        </span>
+    <% if (user) { %>
+        <div class="user-menu">
+            <span>
+                <%= user.full_name || user.name || 'User' %>
+            </span>
 
-        <span class="role-label">
-            <%= user.role %>
-        </span>
+            <span class="role-label">
+                <%= user.role || 'user' %>
+            </span>
 
-        <form action="/logout" method="POST">
-            <button type="submit" class="button-secondary">
-                Logout
-            </button>
-        </form>
-    </div>
+            <form action="/logout" method="POST">
+                <button type="submit" class="button-secondary">
+                    Logout
+                </button>
+            </form>
+        </div>
+        <% } %>
 </header>
